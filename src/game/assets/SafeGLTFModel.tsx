@@ -1,0 +1,142 @@
+"use client";
+
+import { useGLTF } from "@react-three/drei";
+import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
+import * as THREE from "three";
+import { disposeObject3D } from "@/game/runtime/disposeResources";
+
+export interface SafeGLTFModelProps {
+  url: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: number | [number, number, number];
+  tint?: string;
+  emissive?: string;
+  emissiveIntensity?: number;
+  roughness?: number;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  fallback?: ReactNode;
+}
+
+class AssetErrorBoundary extends Component<
+  { fallback?: ReactNode; url: string; children: ReactNode },
+  { hasError: boolean }
+> {
+  public override state = { hasError: false };
+
+  public static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  public override componentDidCatch(error: Error): void {
+    console.warn(`[ETHERIA AssetFallback] Failed to load ${this.props.url}:`, error.message);
+  }
+
+  public override render(): ReactNode {
+    if (this.state.hasError) {
+      return this.props.fallback ?? <DefaultStylizedFallback />;
+    }
+    return this.props.children;
+  }
+}
+
+function DefaultStylizedFallback() {
+  return (
+    <mesh castShadow receiveShadow position={[0, 0.5, 0]}>
+      <dodecahedronGeometry args={[0.45, 0]} />
+      <meshStandardMaterial color="#4a7060" roughness={0.85} flatShading />
+    </mesh>
+  );
+}
+
+function GLTFInner({
+  url,
+  tint,
+  emissive,
+  emissiveIntensity = 0,
+  roughness,
+  castShadow = true,
+  receiveShadow = true,
+}: Omit<SafeGLTFModelProps, "position" | "rotation" | "scale" | "fallback">) {
+  const gltf = useGLTF(url);
+
+  const clonedScene = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    const tintColor = tint ? new THREE.Color(tint) : null;
+    const emissiveColor = emissive ? new THREE.Color(emissive) : null;
+
+    clone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = castShadow;
+      child.receiveShadow = receiveShadow;
+
+      const applyMat = (orig: THREE.Material): THREE.Material => {
+        const mat = orig.clone();
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          if (tintColor) {
+            mat.color.multiply(tintColor);
+          }
+          if (emissiveColor) {
+            mat.emissive.copy(emissiveColor);
+            mat.emissiveIntensity = emissiveIntensity;
+          }
+          if (typeof roughness === "number") {
+            mat.roughness = roughness;
+          }
+          mat.flatShading = true;
+          mat.needsUpdate = true;
+        }
+        return mat;
+      };
+
+      if (Array.isArray(child.material)) {
+        child.material = child.material.map(applyMat);
+      } else if (child.material) {
+        child.material = applyMat(child.material);
+      }
+    });
+
+    return clone;
+  }, [gltf.scene, tint, emissive, emissiveIntensity, roughness, castShadow, receiveShadow]);
+
+  useEffect(() => {
+    return () => {
+      disposeObject3D(clonedScene);
+    };
+  }, [clonedScene]);
+
+  return <primitive object={clonedScene} />;
+}
+
+export function SafeGLTFModel({
+  url,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  scale = 1,
+  tint,
+  emissive,
+  emissiveIntensity,
+  roughness,
+  castShadow = true,
+  receiveShadow = true,
+  fallback,
+}: SafeGLTFModelProps) {
+  return (
+    <group position={position} rotation={rotation} scale={scale}>
+      <AssetErrorBoundary url={url} fallback={fallback}>
+        <Suspense fallback={fallback ?? null}>
+          <GLTFInner
+            url={url}
+            tint={tint}
+            emissive={emissive}
+            emissiveIntensity={emissiveIntensity}
+            roughness={roughness}
+            castShadow={castShadow}
+            receiveShadow={receiveShadow}
+          />
+        </Suspense>
+      </AssetErrorBoundary>
+    </group>
+  );
+}

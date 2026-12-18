@@ -1,0 +1,86 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import { Physics } from "@react-three/rapier";
+import { Suspense, useEffect } from "react";
+import * as THREE from "three";
+import { ThirdPersonCamera } from "@/game/camera/ThirdPersonCamera";
+import { PlayerController } from "@/game/character/PlayerController";
+import { getRegionManifest } from "@/game/data/regions/manifests";
+import { NexusRegion } from "@/game/regions/NexusRegion";
+import { VerdantHollowRegion } from "@/game/regions/VerdantHollowRegion";
+import { RuntimeCoordinator } from "@/game/runtime/RuntimeCoordinator";
+import { useGameUIStore } from "@/stores/game-ui.store";
+import { usePlayerStore } from "@/stores/player.store";
+import type { CanonicalRegionId } from "@/types/game";
+
+interface GameCanvasProps {
+  onRequestRegionChange: (targetRegionId: CanonicalRegionId, fromPortal: boolean) => void;
+}
+
+export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
+  const currentRegionId = usePlayerStore((state) => state.currentRegionId);
+  const activeSpawn = usePlayerStore((state) => state.activeSpawn);
+  const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const isRegionTransitioning = useGameUIStore((state) => state.isRegionTransitioning);
+
+  const manifest = getRegionManifest(currentRegionId);
+
+  const dpr: [number, number] =
+    qualityPreset === "low" ? [0.75, 1] : qualityPreset === "medium" ? [1, 1.25] : [1, 1.75];
+
+  const fogFar =
+    qualityPreset === "low"
+      ? manifest.environment.fogFar * 0.72
+      : qualityPreset === "medium"
+        ? manifest.environment.fogFar * 0.9
+        : manifest.environment.fogFar;
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden && document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#060b0a]">
+      <Canvas
+        shadows={qualityPreset !== "low"}
+        dpr={dpr}
+        camera={{ fov: 56, near: 0.25, far: fogFar + 65, position: [0, 5, 22] }}
+        gl={{
+          antialias: qualityPreset !== "low",
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
+        }}
+      >
+        <color attach="background" args={[manifest.environment.background]} />
+        <fog
+          attach="fog"
+          args={[manifest.environment.fogColor, manifest.environment.fogNear, fogFar]}
+        />
+
+        <Suspense fallback={null}>
+          {/* Keying Physics on currentRegionId guarantees clean Rapier world teardown on region switch */}
+          <Physics key={currentRegionId} gravity={[0, -18, 0]} paused={isRegionTransitioning}>
+            {currentRegionId === "region.nexus" ? <NexusRegion /> : null}
+            {currentRegionId === "region.verdant_hollow" ? <VerdantHollowRegion /> : null}
+
+            <PlayerController regionId={currentRegionId} spawn={activeSpawn} />
+            <ThirdPersonCamera regionId={currentRegionId} />
+          </Physics>
+
+          <RuntimeCoordinator
+            regionId={currentRegionId}
+            onRequestRegionChange={onRequestRegionChange}
+          />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}

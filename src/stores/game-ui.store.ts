@@ -1,0 +1,239 @@
+import { create } from "zustand";
+import { DEFAULT_PLAYER_SETTINGS } from "@/services/save/saveSchema";
+import type {
+  ActiveModal,
+  DiscoveryEvent,
+  InspectOverlayPayload,
+  InteractableDefinition,
+  JournalSection,
+  PlayerSettings,
+  QualityPreset,
+  ShellLifecyclePhase,
+} from "@/types/game";
+
+const SETTINGS_STORAGE_KEY = "etheria.settings.v1";
+
+function loadPersistedSettings(): Partial<PlayerSettings> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Partial<PlayerSettings>;
+  } catch {
+    return {};
+  }
+}
+
+function persistSettings(settings: PlayerSettings): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export interface AudioCaption {
+  id: number;
+  text: string;
+}
+
+export interface GameUIState {
+  shellPhase: ShellLifecyclePhase;
+  statusMessage: string;
+  loadingProgress: number;
+  isRegionTransitioning: boolean;
+  transitionTargetName: string | null;
+
+  // Overlays & modals
+  activeModal: ActiveModal;
+  journalSection: JournalSection;
+  journalSelectedId: string | null;
+  inspectOverlay: InspectOverlayPayload | null;
+  pointerLocked: boolean;
+  controlsHintVisible: boolean;
+
+  // HUD dynamic state (low-frequency updates only)
+  currentLocationName: string;
+  activePrompt: InteractableDefinition | null;
+  discoveryToast: DiscoveryEvent | null;
+  audioCaption: AudioCaption | null;
+
+  // Player preferences (kept backward-compatible with Phase 0 qualityPreset & reducedMotion)
+  qualityPreset: QualityPreset;
+  reducedMotion: boolean;
+  settings: PlayerSettings;
+
+  // Actions
+  setShellPhase: (phase: ShellLifecyclePhase, statusMessage?: string) => void;
+  setLoadingProgress: (progress: number, statusMessage?: string) => void;
+  setRegionTransition: (
+    active: boolean,
+    targetName?: string | null,
+    statusMessage?: string,
+  ) => void;
+  setActiveModal: (modal: ActiveModal) => void;
+  openJournal: (section?: JournalSection, selectedId?: string | null) => void;
+  setJournalSection: (section: JournalSection) => void;
+  setJournalSelectedId: (id: string | null) => void;
+  openInspectOverlay: (payload: InspectOverlayPayload) => void;
+  closeModal: () => void;
+  setPointerLocked: (locked: boolean) => void;
+  dismissControlsHint: () => void;
+  setCurrentLocationName: (name: string) => void;
+  setActivePrompt: (prompt: InteractableDefinition | null) => void;
+  showDiscoveryToast: (event: DiscoveryEvent | null) => void;
+  showAudioCaption: (text: string) => void;
+  setQualityPreset: (preset: QualityPreset) => void;
+  setReducedMotion: (reducedMotion: boolean) => void;
+  updateSettings: (partial: Partial<PlayerSettings>) => void;
+  hydrateSettingsFromStorage: () => void;
+  resetShellState: () => void;
+}
+
+let captionCounter = 1;
+
+const initialShellFields = {
+  shellPhase: "booting" as ShellLifecyclePhase,
+  statusMessage: "Preparing the threshold...",
+  loadingProgress: 0,
+  isRegionTransitioning: false,
+  transitionTargetName: null as string | null,
+  activeModal: "none" as ActiveModal,
+  journalSection: "atlas" as JournalSection,
+  journalSelectedId: null as string | null,
+  inspectOverlay: null as InspectOverlayPayload | null,
+  pointerLocked: false,
+  controlsHintVisible: true,
+  currentLocationName: "The World Tree",
+  activePrompt: null as InteractableDefinition | null,
+  discoveryToast: null as DiscoveryEvent | null,
+  audioCaption: null as AudioCaption | null,
+  qualityPreset: DEFAULT_PLAYER_SETTINGS.qualityPreset,
+  reducedMotion: DEFAULT_PLAYER_SETTINGS.reducedMotion,
+  settings: { ...DEFAULT_PLAYER_SETTINGS },
+};
+
+export const useGameUIStore = create<GameUIState>((set) => ({
+  ...initialShellFields,
+
+  setShellPhase: (shellPhase, statusMessage) =>
+    set((state) => ({
+      shellPhase,
+      statusMessage: statusMessage ?? state.statusMessage,
+    })),
+
+  setLoadingProgress: (progress, statusMessage) =>
+    set((state) => ({
+      loadingProgress: Math.min(100, Math.max(0, Math.round(progress))),
+      statusMessage: statusMessage ?? state.statusMessage,
+    })),
+
+  setRegionTransition: (active, targetName = null, statusMessage) =>
+    set((state) => ({
+      isRegionTransitioning: active,
+      transitionTargetName: targetName,
+      statusMessage: statusMessage ?? state.statusMessage,
+      activePrompt: active ? null : state.activePrompt,
+      activeModal: active ? "none" : state.activeModal,
+    })),
+
+  setActiveModal: (activeModal) =>
+    set((state) => ({
+      activeModal,
+      inspectOverlay: activeModal === "inspect" ? state.inspectOverlay : null,
+    })),
+
+  openJournal: (section = "atlas", selectedId = null) =>
+    set({
+      activeModal: "journal",
+      journalSection: section,
+      journalSelectedId: selectedId,
+    }),
+
+  setJournalSection: (journalSection) => set({ journalSection, journalSelectedId: null }),
+
+  setJournalSelectedId: (journalSelectedId) => set({ journalSelectedId }),
+
+  openInspectOverlay: (inspectOverlay) =>
+    set({
+      activeModal: "inspect",
+      inspectOverlay,
+    }),
+
+  closeModal: () =>
+    set({
+      activeModal: "none",
+      inspectOverlay: null,
+    }),
+
+  setPointerLocked: (pointerLocked) => set({ pointerLocked }),
+
+  dismissControlsHint: () => set({ controlsHintVisible: false }),
+
+  setCurrentLocationName: (currentLocationName) =>
+    set((state) =>
+      state.currentLocationName === currentLocationName ? state : { currentLocationName },
+    ),
+
+  setActivePrompt: (activePrompt) =>
+    set((state) =>
+      state.activePrompt?.id === activePrompt?.id &&
+      state.activePrompt?.label === activePrompt?.label
+        ? state
+        : { activePrompt },
+    ),
+
+  showDiscoveryToast: (discoveryToast) => set({ discoveryToast }),
+
+  showAudioCaption: (text) =>
+    set((state) => {
+      if (!state.settings.audioCaptions) return state;
+      captionCounter += 1;
+      return { audioCaption: { id: captionCounter, text } };
+    }),
+
+  setQualityPreset: (qualityPreset) =>
+    set((state) => {
+      const nextSettings = { ...state.settings, qualityPreset };
+      persistSettings(nextSettings);
+      return { qualityPreset, settings: nextSettings };
+    }),
+
+  setReducedMotion: (reducedMotion) =>
+    set((state) => {
+      const nextSettings = { ...state.settings, reducedMotion };
+      persistSettings(nextSettings);
+      return { reducedMotion, settings: nextSettings };
+    }),
+
+  updateSettings: (partial) =>
+    set((state) => {
+      const nextSettings: PlayerSettings = { ...state.settings, ...partial };
+      persistSettings(nextSettings);
+      return {
+        settings: nextSettings,
+        qualityPreset: nextSettings.qualityPreset,
+        reducedMotion: nextSettings.reducedMotion,
+      };
+    }),
+
+  hydrateSettingsFromStorage: () =>
+    set((state) => {
+      const saved = loadPersistedSettings();
+      const merged: PlayerSettings = { ...state.settings, ...saved };
+      return {
+        settings: merged,
+        qualityPreset: merged.qualityPreset,
+        reducedMotion: merged.reducedMotion,
+      };
+    }),
+
+  resetShellState: () =>
+    set((state) => ({
+      ...initialShellFields,
+      settings: state.settings,
+      qualityPreset: state.qualityPreset,
+      reducedMotion: state.reducedMotion,
+    })),
+}));

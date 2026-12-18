@@ -1,0 +1,73 @@
+# ETHERIA — External Asset Credits & Licensing
+
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.03 MB total across 71 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** licenses.
+
+No Blender installation is required to build, run, or extend this project.
+
+---
+
+## 3D Model Packs
+
+### 1. Kenney — Nature Kit (2.1)
+
+- **Asset Creator:** Kenney (`www.kenney.nl`)
+- **Original Source Page:** https://kenney.nl/assets/nature-kit
+- **License:** CC0 1.0 Universal (Public Domain) — free for personal and commercial use; attribution not legally required but gratefully provided.
+- **Integrated Files (`public/assets/models/nature/`):**
+  - Trees: `tree_oak.glb`, `tree_oak_dark.glb`, `tree_detailed.glb`, `tree_detailed_dark.glb`, `tree_pineTallA_detailed.glb`, `tree_pineTallB_detailed.glb`, `tree_pineRoundA.glb`, `tree_fat.glb`, `tree_plateau_dark.glb`
+  - Rocks & Cliffs: `rock_largeA.glb`, `rock_largeB.glb`, `rock_largeC.glb`, `rock_tallA.glb`, `rock_tallB.glb`, `rock_smallA.glb`, `rock_smallFlatA.glb`, `cliff_cave_rock.glb`, `cliff_large_rock.glb`
+  - Flora & Forest Props: `mushroom_redGroup.glb`, `mushroom_tanGroup.glb`, `mushroom_tanTall.glb`, `flower_yellowA.glb`, `flower_purpleA.glb`, `lily_large.glb`, `log_large.glb`, `stump_old.glb`, `plant_bushLarge.glb`, `plant_bushDetailed.glb`, `plant_flatShort.glb`, `bridge_woodRound.glb`, `bridge_stoneRound.glb`, `campfire_stones.glb`, `tent_detailedClosed.glb`, `statue_obelisk.glb`, `statue_columnDamaged.glb`, `statue_ring.glb`, `stone_tallA.glb`
+- **Where Used in ETHERIA:** Verdant Hollow (Arrival Glade, Oldroot Path, Mosslight Cave flora/rocks, river bridge, forest canopy, boundaries) and The Nexus (surrounding natural stonework and foliage accents).
+- **Modifications:** Runtime material roughness/color harmonization and subtle emissive accents (e.g., bioluminescent mushrooms in Mosslight Cave) applied in Three.js without modifying source geometry.
+
+### 2. Kenney — Mini Characters (2.0)
+
+- **Asset Creator:** Kenney (`www.kenney.nl`)
+- **Original Source Page:** https://kenney.nl/assets/mini-characters-1
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/characters/`):**
+  - `character-female-a.glb`, `character-male-a.glb`, `character-knight.glb`, `character-raider.glb`, plus `Textures/colormap.png`
+- **Where Used in ETHERIA:** Playable third-person explorer character (selectable at Traveler's Rest in The Nexus) with skeletal `Three.js AnimationMixer` playback (`idle`, `walk`, `sprint`, `jump`, `fall`, `interact-right`, `emote-yes`, `pick-up`).
+- **Modifications:** None to binary files; runtime scaling and animation crossfading applied in `PlayerModel.tsx`.
+
+### 3. Kenney — Graveyard Kit (5.0)
+
+- **Asset Creator:** Kenney (`www.kenney.nl`)
+- **Original Source Page:** https://kenney.nl/assets/graveyard-kit
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/ruins/`):**
+  - `altar-stone.glb`, `pillar-obelisk.glb`, `pillar-large.glb`, `stone-wall-damaged.glb`, `stone-wall-curve.glb`, `stone-wall-column.glb`, `lantern-glass.glb`, `candle-multiple.glb`, `fire-basket.glb`, `bench.glb`, `debris.glb`, `crypt-small.glb`, plus `Textures/colormap.png`
+- **Where Used in ETHERIA:** Whispering Shrine altar & colonnade, ancient standing obelisks, Nexus Archive pedestal, Traveler's Rest bench, and weathered ruins throughout Verdant Hollow and The Nexus.
+- **Modifications:** Runtime stone/moss tinting and dynamic point-light glow inside lanterns and shrine braziers.
+
+### 4. Kenney — Fantasy Town Kit (2.0)
+
+- **Asset Creator:** Kenney (`www.kenney.nl`)
+- **Original Source Page:** https://kenney.nl/assets/fantasy-town-kit
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/hamlet/`):**
+  - `wall-door.glb`, `wall-window-glass.glb`, `wall-wood.glb`, `roof-gable.glb`, `roof-high-gable.glb`, `fountain-round-detail.glb`, `lantern.glb`, `cart.glb`, `fence-broken.glb`, `fence.glb`, `stall-bench.glb`, `pillar-stone.glb`, `pillar-wood.glb`, plus `Textures/colormap.png`
+- **Where Used in ETHERIA:** Abandoned Hamlet cottages, broken fences, abandoned cart, central dry fountain, lanterns, and Nexus stone plaza fountain/ring.
+- **Modifications:** Runtime weathering tint applied via Three.js materials.
+
+### 5. Kenney — Castle Kit (2.0)
+
+- **Asset Creator:** Kenney (`www.kenney.nl`)
+- **Original Source Page:** https://kenney.nl/assets/castle-kit
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/castle/`):**
+  - `gate.glb`, `tower-square-arch.glb`, `stairs-stone.glb`, `bridge-straight.glb`, `wall-half.glb`, plus `Textures/colormap.png`
+- **Where Used in ETHERIA:** The Rootbound Gate, The Nexus Portal Grounds archways, Whispering Shrine stone steps, and Nexus causeway.
+- **Modifications:** Runtime material harmonization and glowing portal shaders mounted inside archways.
+
+---
+
+## Original Procedural & Synthesized Assets (Authored in Code)
+
+To maintain visual harmony and zero third-party license risk for unique signature narrative elements:
+
+- **Sculpted Heightfield Terrains:** Deterministic low-poly faceted terrain meshes with vertex-colored grass, worn trails, moss slopes, streams, and matching Rapier colliders (`src/game/environment/terrain.ts`).
+- **Hero Narrative Structures:** The World Tree (with progressive luminous runes reacting to the Verdant Sigil), Whispering Shrine runic rings & light pillar, Verdant Sigil floating artifact geometry, and animated Region Portals.
+- **Original Creatures:** Stylized articulated low-poly Mossling, Lumen Moth, and Root Guardian (`src/game/creatures/CreatureModels.tsx`) designed specifically to match Kenney's faceted low-poly aesthetic.
+- **Audio & Atmospheric Soundscapes:** Original procedural Web Audio API synthesizer (`src/game/audio/AudioManager.ts`) generating regional ambient music, forest wind, stream water, woodland chimes, footsteps, creature sounds, shrine resonance, portal whooshes, and discovery chords — zero external audio licensing dependencies.
+- **Illustrated Maps & UI Emblems:** Original custom SVG cartography and sigils (`src/components/map/`, `src/components/shell/`).

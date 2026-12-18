@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  --etheria-bg-deep: #060b0a;
+  --etheria-bg-canopy: #0c1815;
+  --etheria-surface: rgba(12, 22, 19, 0.72);
+  --etheria-border: rgba(214, 183, 121, 0.22);
+  --etheria-border-subtle: rgba(232, 238, 231, 0.12);
+  --etheria-text-primary: #eef2ea;
+  --etheria-text-muted: #9eb0a7;
+  --etheria-text-whisper: #6d8178;
+  --etheria-accent-gold: #d6b779;
+  --etheria-accent-emerald: #4b947a;
+  --etheria-accent-glow: rgba(75, 148, 122, 0.24);
+}
+
+@theme inline {
+  --font-display: var(--font-cinzel), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--etheria-bg-deep);
+  color: var(--etheria-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(214, 183, 121, 0.28);
+  color: var(--etheria-text-primary);
+}
+
+.etheria-atmosphere {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 15%, rgba(44, 102, 82, 0.24), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 50% 85%, rgba(214, 183, 121, 0.08), transparent 72%),
+    linear-gradient(180deg, #070d0b 0%, #0b1613 52%, #050908 100%);
+}
+
+@keyframes etheria-drift {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translate3d(0, -10px, 0) scale(1.03);
+  }
+}
+
+@keyframes etheria-pulse-line {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scaleX(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.etheria-mist-layer {
+  animation: etheria-drift 12s ease-in-out infinite;
+}
+
+.etheria-loading-bar {
+  animation: etheria-pulse-line 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etheria-mist-layer,
+  .etheria-loading-bar {
+    animation: none;
+  }
+}
