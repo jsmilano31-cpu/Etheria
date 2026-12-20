@@ -114,9 +114,6 @@ export function TitleExperience() {
           <Link href="/settings" className="transition hover:text-[#eef2ea]">
             Settings
           </Link>
-          <Link href="/account" className="transition hover:text-[#eef2ea]">
-            Account
-          </Link>
           <Link href="/credits" className="transition hover:text-[#eef2ea]">
             Credits
           </Link>

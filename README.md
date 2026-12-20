@@ -8,16 +8,16 @@ ETHERIA is a browser-based, stylized low-poly third-person fantasy exploration g
 
 ## Implemented MVP Highlights
 
-- **Cinematic Title Screen (`/`)**: Lightweight standalone 3D Nexus vista, GSAP arrival fade, dynamic `Continue` (when save exists), `New Journey`, `Settings`, `Account`, `Credits`, `Privacy`.
+- **Cinematic Title Screen (`/`)**: Lightweight standalone 3D Nexus vista with starry sky dome, GSAP arrival fade, dynamic `Continue` (when local save exists), `New Journey`, `Settings`, `Credits`, and `Privacy`.
 - **Two Independently Loaded 3D Regions (`/play`)**:
-  - **The Nexus**: Floating central hub with evolving World Tree, The Archive, Traveler's Rest (4 selectable explorer outfits), The Observatory, active Verdant Hollow Portal, and three sealed future portals (`Aether Peaks`, `Solmara`, `Nymora`).
-  - **Verdant Hollow**: Sculpted heightfield forest valley with 6 landmarks (`Arrival Glade`, `Oldroot Path`, `Abandoned Hamlet`, `Mosslight Cave`, `Whispering Shrine`, `The Rootbound Gate`), meandering stream with timber footbridge, instanced CC0 low-poly trees/rocks/flora, and bioluminescent cave grotto.
-- **Physics-Backed Third-Person Controller & Camera**: Rapier capsule controller, camera-relative WASD + Shift run + Space jump, `Three.js AnimationMixer` skeletal animations (`idle`, `walk`, `sprint`, `jump`, `fall`, `interact-right`, `emote-yes`), and collision-avoiding third-person follow camera with pointer lock + drag fallback and zoom.
+  - **The Nexus**: Floating central hub with starry sky dome, glowing radial rune walkways, evolving World Tree with swaying luminous tendrils, rotating 5-realm Observatory orrery, The Archive, Traveler's Rest (4 themed fantasy outfits), active Verdant Hollow Portal, and three sealed future portals (`Aether Peaks`, `Solmara`, `Nymora`).
+  - **Verdant Hollow**: Sculpted heightfield forest valley with gradient sky dome, volumetric canopy sunbeams, animated stylized stream & timber bridge, Mosslight Cave waterfall, 15 instanced CC0 forest/flora layers, and all 6 canonical landmarks.
+- **Fantasy Explorer & Camera**: Rapier capsule controller, camera-relative WASD + Shift run + Space jump, `Three.js AnimationMixer` skeletal animations with bone-mounted billowing cloak, hood, leather expedition pack, glowing brass lantern, runic walking staff, diegetic Verdant Sigil charm, and collision-avoiding third-person camera.
 - **Creatures & Interactions**: Deterministic finite-state AI with distance throttling, centralized nearest-target `[E]` interaction prompts, and Bestiary progression (`Unknown -> Observed -> Documented -> Understood`).
 - **Archive Journal & Illustrated Map**: 5-section Journal (`Atlas`, `Bestiary`, `Artifacts`, `Memories`, `Mysteries` with SVG Clue Graph) + illustrated SVG region maps with live traveler position & facing arrow.
 - **Atmospheric Web Audio Engine**: Region-specific ambient music, forest wind, birds, footsteps, creature chimes, discovery chords, portal resonance, live volume sliders, and accessible audio captions.
-- **Persistence & Supabase**: Immediate offline-safe LocalStorage Guest saves + Supabase PostgreSQL migrations with Row Level Security (`supabase/migrations/`) and `/account` cloud sync UI.
-- **No Blender Required**: Built with 71 verified CC0 1.0 `.glb` models from Kenney (2.03 MB total), fully documented in [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).
+- **Zero-Config Local Persistence**: Versioned Zod-validated browser save persistence across reloads (`Continue` journey works immediately on Vercel with no external database required).
+- **No Blender Required**: Built with 71 verified CC0 1.0 `.glb` models from Kenney (2.03 MB total), documented in [docs/ASSET_CREDITS.md](docs/ASSET_CREDITS.md).
 
 ---
 
@@ -41,8 +41,7 @@ ETHERIA is a browser-based, stylized low-poly third-person fantasy exploration g
 
 ```bash
 npm install
-cp .env.example .env.local   # Optional: only needed to customize URLs or connect Supabase
-npm run dev                  # Open http://localhost:3000
+npm run dev   # Open http://localhost:3000
 ```
 
 ### Verification Commands
@@ -58,25 +57,18 @@ npm run test:e2e      # Playwright Chromium full-journey E2E suite
 
 ---
 
-## Supabase & Vercel Deployment
+## Vercel Deployment
 
-1. Create a Supabase project and run [supabase/migrations/20261219000001_initial_etheria_schema.sql](supabase/migrations/20261219000001_initial_etheria_schema.sql) in the SQL Editor (or via `supabase db push`).
-2. Configure environment variables locally (`.env.local`) and in Vercel Project Settings:
-   - `NEXT_PUBLIC_APP_ENV=production`
-   - `NEXT_PUBLIC_SITE_URL=https://your-domain.vercel.app`
-   - `NEXT_PUBLIC_SUPABASE_URL=<your-project-url>`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>`
-   - _(Never expose `SUPABASE_SERVICE_ROLE_KEY` with a `NEXT_PUBLIC_` prefix.)_
-3. Deploy to Vercel (`vercel --prod` or connect your Git repository; Next.js App Router is detected automatically).
+1. Import this repository at [vercel.com/new](https://vercel.com/new) (Next.js App Router + `vercel.json` CDN headers are detected automatically).
+2. Click **Deploy** — zero environment variables required.
 
 ---
 
 ## Documentation
 
-- [Deployment Guide (Vercel + Supabase)](docs/DEPLOYMENT.md)
+- [Deployment Guide (Vercel)](docs/DEPLOYMENT.md)
 - [Asset Credits & Licenses](docs/ASSET_CREDITS.md)
 - [Project Status](docs/PROJECT_STATUS.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Database & RLS Design](docs/DATABASE.md)
 - [Asset Pipeline (No Blender)](docs/ASSET_PIPELINE.md)
 - [Canonical Glossary](docs/worldbuilding/glossary.md)

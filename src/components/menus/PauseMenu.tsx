@@ -19,7 +19,6 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
   const closeModal = useGameUIStore((state) => state.closeModal);
   const currentRegionId = usePlayerStore((state) => state.currentRegionId);
   const saveStatus = useSaveStore((state) => state.status);
-  const storageMode = useSaveStore((state) => state.storageMode);
 
   if (activeModal !== "pause" && activeModal !== "settings") return null;
 
@@ -90,7 +89,7 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
             onClick={handleSaveNow}
             className="cursor-pointer border border-[#eef2ea]/15 bg-[#08100e]/60 py-3 text-xs tracking-[0.22em] text-[#d5e0da] uppercase transition hover:border-[#d6b779]/60 hover:text-[#eef2ea]"
           >
-            {saveStatus === "saving" ? "Saving..." : `Save Progress (${storageMode})`}
+            {saveStatus === "saving" ? "Saving..." : "Save Progress"}
           </button>
 
           {currentRegionId !== "region.nexus" ? (

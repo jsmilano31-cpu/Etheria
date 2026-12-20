@@ -19,7 +19,6 @@ export function GameHud() {
   const setActiveModal = useGameUIStore((state) => state.setActiveModal);
 
   const saveStatus = useSaveStore((state) => state.status);
-  const storageMode = useSaveStore((state) => state.storageMode);
 
   const manifest = getRegionManifest(currentRegionId);
 
@@ -92,13 +91,9 @@ export function GameHud() {
             <p className="px-1 text-[10px] tracking-[0.22em] text-[#9eb0a7]/80 uppercase">
               {saveStatus === "saving"
                 ? "Recording progress..."
-                : saveStatus === "queued"
-                  ? "Saved locally · cloud sync queued"
-                  : saveStatus === "error"
-                    ? "Save warning"
-                    : storageMode === "cloud"
-                      ? "Synced to Cloud"
-                      : "Saved Locally"}
+                : saveStatus === "error"
+                  ? "Save warning"
+                  : "Saved Locally"}
             </p>
           ) : null}
         </div>

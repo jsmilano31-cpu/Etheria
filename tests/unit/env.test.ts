@@ -7,15 +7,11 @@ describe("environment validation", () => {
       NEXT_PUBLIC_APP_ENV: undefined,
       NEXT_PUBLIC_ENABLE_DEBUG: undefined,
       NEXT_PUBLIC_SITE_URL: "",
-      NEXT_PUBLIC_SUPABASE_URL: "",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
     });
 
     expect(env.NEXT_PUBLIC_APP_ENV).toBe("development");
     expect(env.NEXT_PUBLIC_ENABLE_DEBUG).toBe(false);
     expect(env.NEXT_PUBLIC_SITE_URL).toBe("http://localhost:3000");
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
-    expect(env.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBeUndefined();
   });
 
   it("parses valid custom public variables", () => {
@@ -23,15 +19,11 @@ describe("environment validation", () => {
       NEXT_PUBLIC_APP_ENV: "preview",
       NEXT_PUBLIC_ENABLE_DEBUG: "true",
       NEXT_PUBLIC_SITE_URL: "https://etheria.example.com",
-      NEXT_PUBLIC_SUPABASE_URL: "https://project-ref.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key-placeholder",
     });
 
     expect(env.NEXT_PUBLIC_APP_ENV).toBe("preview");
     expect(env.NEXT_PUBLIC_ENABLE_DEBUG).toBe(true);
     expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://etheria.example.com");
-    expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://project-ref.supabase.co");
-    expect(env.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe("anon-key-placeholder");
   });
 
   it("rejects malformed URLs in public environment config", () => {
@@ -40,22 +32,16 @@ describe("environment validation", () => {
         NEXT_PUBLIC_SITE_URL: "not-a-url",
       }),
     ).toThrow(/Invalid public environment configuration/);
-
-    expect(() =>
-      parsePublicEnv({
-        NEXT_PUBLIC_SUPABASE_URL: "invalid-url",
-      }),
-    ).toThrow(/Invalid public environment configuration/);
   });
 
-  it("parses server-only secrets safely on the server", () => {
+  it("parses server environment configuration cleanly", () => {
     const serverEnv = parseServerEnv({
       NEXT_PUBLIC_APP_ENV: "production",
-      SUPABASE_SERVICE_ROLE_KEY: "service-role-placeholder",
+      VERCEL_URL: "etheria.vercel.app",
     });
 
     expect(serverEnv.NEXT_PUBLIC_APP_ENV).toBe("production");
-    expect(serverEnv.SUPABASE_SERVICE_ROLE_KEY).toBe("service-role-placeholder");
+    expect(serverEnv.NEXT_PUBLIC_SITE_URL).toBe("https://etheria.vercel.app");
   });
 
   it("automatically resolves Vercel deployment URLs when NEXT_PUBLIC_SITE_URL is unset", () => {

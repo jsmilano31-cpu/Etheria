@@ -8,15 +8,14 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <SubpageShell eyebrow="Notice" title="Privacy" subtitle="Minimal data collection by design.">
+    <SubpageShell eyebrow="Notice" title="Privacy" subtitle="Zero external data collection.">
       <p>
-        In Guest Mode, ETHERIA stores save progress and display/audio preferences exclusively in
-        your browser&apos;s local storage and transmits no gameplay telemetry to external servers.
+        ETHERIA stores your saved journey progress and display/audio preferences locally inside your
+        browser&apos;s storage.
       </p>
       <p>
-        When optional Supabase cloud saves are enabled and you sign in, only your traveler profile,
-        save slot state, discoveries, artifacts, and region progress are persisted in PostgreSQL
-        with strict Row Level Security scoped to your authenticated account.
+        No accounts, analytics trackers, or external database transmissions are active during this
+        release. Clearing site storage or resetting your local save removes all stored progress.
       </p>
     </SubpageShell>
   );

@@ -36,7 +36,7 @@ export default function CreditsPage() {
         </h2>
         <p className="mt-3">
           Built with Next.js, React, TypeScript, Three.js, React Three Fiber, Drei, Rapier, Zustand,
-          Zod, GSAP, Web Audio API, and Supabase.
+          Zod, GSAP, and the Web Audio API.
         </p>
       </div>
     </SubpageShell>

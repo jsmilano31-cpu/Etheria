@@ -3,16 +3,16 @@ import { AccountPanel } from "@/components/shell/AccountPanel";
 import { SubpageShell } from "@/components/shell/SubpageShell";
 
 export const metadata: Metadata = {
-  title: "Account & Saves",
-  description: "Manage local guest progress and optional Supabase cloud saves for ETHERIA.",
+  title: "Saved Journey",
+  description: "Manage your locally saved exploration progress for ETHERIA.",
 };
 
 export default function AccountPage() {
   return (
     <SubpageShell
       eyebrow="Traveler Record"
-      title="Account & Saves"
-      subtitle="Play immediately with local browser saves or connect Supabase for cloud sync."
+      title="Saved Journey"
+      subtitle="Your discoveries, artifacts, and region progress are saved directly in this browser."
     >
       <AccountPanel />
     </SubpageShell>
