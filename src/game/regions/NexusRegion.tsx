@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { MODEL_PATHS } from "@/game/assets/assetCatalog";
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
+import { SoaringBirds, SwayingBanner } from "@/game/environment/LivingWorldEffects";
 import { PortalVortex } from "@/game/environment/PortalVortex";
 import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyAtmosphere";
 import { getTerrainHeight } from "@/game/environment/terrain";
@@ -72,6 +73,28 @@ function WorldTreeMonument({
         scale={[3.1, 1.2, 3.1]}
         tint="#7fa09b"
       />
+
+      {/* Grand stone handrail steps framing the southern & northern dais approaches */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.stairsWideHandrail}
+        position={[0, -0.62, 7.6]}
+        rotation={[0, Math.PI, 0]}
+        scale={[3.0, 1.4, 2.4]}
+        tint="#7d9a95"
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.stairsWideHandrail}
+        position={[0, -0.62, -7.6]}
+        rotation={[0, 0, 0]}
+        scale={[3.0, 1.4, 2.4]}
+        tint="#7d9a95"
+      />
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[-1.65, 0.25, 7.6]} />
+        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[1.65, 0.25, 7.6]} />
+        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[-1.65, 0.25, -7.6]} />
+        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[1.65, 0.25, -7.6]} />
+      </RigidBody>
 
       {/* Sculpted ancient low-poly World Tree trunk */}
       <mesh castShadow receiveShadow position={[0, 4.2, 0]}>
@@ -503,6 +526,9 @@ export function NexusRegion() {
         opacity={hasVerdantSigil ? 0.11 : 0.065}
       />
 
+      {/* Soaring ethereal sanctuary birds circling high above The Nexus archipelago */}
+      <SoaringBirds count={8} center={[0, 18, -12]} radius={36} color="#a8e6d8" />
+
       {/* Drifting starlight motes across The Nexus */}
       <FloatingMotes
         count={hasVerdantSigil ? 92 : 58}
@@ -517,6 +543,18 @@ export function NexusRegion() {
       {/* ======================== 1. THE WORLD TREE ======================== */}
       <WorldTreeMonument awakened={hasVerdantSigil} shrineAwakened={shrineActivated} />
 
+      {/* Ceremonial swaying banners framing the northern walk toward Verdant Hollow */}
+      <SwayingBanner
+        position={[-3.6, getTerrainHeight("region.nexus", -3.6, -10.5), -10.5]}
+        rotationY={0.25}
+        scale={2.7}
+      />
+      <SwayingBanner
+        position={[3.6, getTerrainHeight("region.nexus", 3.6, -10.5), -10.5]}
+        rotationY={-0.25}
+        scale={2.7}
+      />
+
       {/* ======================== 2. THE ARCHIVE (WEST) ======================== */}
       <group position={[-14, archiveY, 5]} rotation={[0, 0.55, 0]}>
         <RigidBody type="fixed" colliders={false}>
@@ -529,12 +567,14 @@ export function NexusRegion() {
           position={[-2.2, 0, -1.5]}
           scale={3.1}
           tint="#7e9e99"
+          collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.58 }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.pillarObelisk}
           position={[2.2, 0, -1.5]}
           scale={3.1}
           tint="#7e9e99"
+          collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.58 }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.candleMultiple}
@@ -542,6 +582,15 @@ export function NexusRegion() {
           scale={2.2}
           emissive="#f4d284"
           emissiveIntensity={0.95}
+          castShadow={false}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.ruins.detailChalice}
+          position={[-0.75, 1.0, 0.1]}
+          scale={2.0}
+          tint="#e8cf8a"
+          emissive="#d6b779"
+          emissiveIntensity={0.55}
           castShadow={false}
         />
         <mesh position={[0, 1.85, 0]} rotation={[0.4, 0.7, 0]}>
@@ -569,12 +618,14 @@ export function NexusRegion() {
           position={[0, 0, -0.6]}
           scale={2.3}
           tint="#a8b5aa"
+          collider={{ shape: "cuboid", halfExtents: [0.38, 0.22, 0.18] }}
           castShadow={false}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.nature.campfireStones}
           position={[0, 0, 1.6]}
           scale={2.3}
+          collider={{ shape: "cylinder", radius: 0.34, halfHeight: 0.2 }}
           castShadow={false}
         />
         <mesh position={[0, 0.35, 1.6]}>
@@ -587,14 +638,25 @@ export function NexusRegion() {
           scale={2.2}
           emissive="#f4cf7e"
           emissiveIntensity={0.9}
+          collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
           castShadow={false}
         />
         <SafeGLTFModel
-          url={MODEL_PATHS.nature.tentClosed}
+          url={MODEL_PATHS.nature.tentOpen}
           position={[2.8, 0, -1.4]}
           rotation={[0, -0.7, 0]}
           scale={2.4}
           tint="#96b2a6"
+          collider={{ shape: "cuboid", halfExtents: [0.42, 0.3, 0.34] }}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.logStackLarge}
+          position={[2.4, 0, 1.5]}
+          rotation={[0, 0.45, 0]}
+          scale={2.1}
+          tint="#8fa69d"
+          collider={{ shape: "cuboid", halfExtents: [0.32, 0.19, 0.35] }}
+          castShadow={false}
         />
         <pointLight
           position={[0, 1.2, 1.6]}
@@ -607,18 +669,53 @@ export function NexusRegion() {
 
       {/* ======================== 4. THE OBSERVATORY (NORTHWEST) ======================== */}
       <group position={[-13, obsY, -12]} rotation={[0, 0.7, 0]}>
-        <SafeGLTFModel url={MODEL_PATHS.hamlet.fountainRound} scale={1.7} tint="#7f9ca0" />
+        <SafeGLTFModel
+          url={MODEL_PATHS.hamlet.fountainRound}
+          scale={1.7}
+          tint="#7f9ca0"
+          collider={{ shape: "cylinder", radius: 0.85, halfHeight: 0.45 }}
+        />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.pillarObelisk}
           position={[-2.2, 0, -1.8]}
           scale={3.6}
           tint="#7a9aa1"
+          collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.58 }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.pillarObelisk}
           position={[2.2, 0, -1.8]}
           scale={3.6}
           tint="#7a9aa1"
+          collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.58 }}
+        />
+        {/* Wrought-iron cliffside observatory railings (solid) */}
+        <SafeGLTFModel
+          url={MODEL_PATHS.ruins.ironFenceBorder}
+          position={[-3.3, 0, -4.1]}
+          rotation={[0, 0.35, 0]}
+          scale={3.0}
+          tint="#6d8c91"
+          collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
+          castShadow={false}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.ruins.ironFenceDamaged}
+          position={[0, 0, -4.6]}
+          rotation={[0, 0, 0]}
+          scale={3.0}
+          tint="#6d8c91"
+          collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.14] }}
+          castShadow={false}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.ruins.ironFenceBorder}
+          position={[3.3, 0, -4.1]}
+          rotation={[0, -0.35, 0]}
+          scale={3.0}
+          tint="#6d8c91"
+          collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
+          castShadow={false}
         />
         <ObservatoryOrrery position={[0, 2.0, 0]} />
       </group>
@@ -660,7 +757,7 @@ export function NexusRegion() {
         accentColor="#4ec4d8"
       />
 
-      {/* Sanctuary rim balustrades, stone lanterns & tranquil saplings */}
+      {/* Sanctuary rim balustrades, wrought-iron cliff railings, stone lanterns & tranquil saplings (all solid) */}
       {[
         [-8, 17, 0.3],
         [8, 17, -0.3],
@@ -670,24 +767,52 @@ export function NexusRegion() {
         const py = getTerrainHeight("region.nexus", px!, pz!);
         return (
           <group key={`rim-prop-${idx}`} position={[px!, py, pz!]} rotation={[0, rot!, 0]}>
-            <SafeGLTFModel url={MODEL_PATHS.ruins.pillarLarge} scale={3.6} tint="#6e8c89" />
+            <SafeGLTFModel
+              url={MODEL_PATHS.ruins.pillarLarge}
+              scale={3.6}
+              tint="#6e8c89"
+              collider={{ shape: "cylinder", radius: 0.24, halfHeight: 0.65 }}
+            />
             <SafeGLTFModel
               url={MODEL_PATHS.ruins.lanternGlass}
               position={[1.1, 0, 0.6]}
               scale={2.4}
               emissive="#f0cf88"
               emissiveIntensity={0.85}
+              collider={{ shape: "cylinder", radius: 0.16, halfHeight: 0.45 }}
               castShadow={false}
             />
           </group>
         );
       })}
+      {[
+        [-14.5, 19.2, 0.62, false],
+        [14.5, 19.2, -0.62, true],
+        [-22.0, 3.2, 1.48, false],
+        [22.0, 3.2, -1.48, true],
+      ].map(([fx, fz, frot, damaged], idx) => (
+        <SafeGLTFModel
+          key={`rim-fence-${idx}`}
+          url={damaged ? MODEL_PATHS.ruins.ironFenceDamaged : MODEL_PATHS.ruins.ironFenceBorder}
+          position={[
+            fx as number,
+            getTerrainHeight("region.nexus", fx as number, fz as number),
+            fz as number,
+          ]}
+          rotation={[0, frot as number, 0]}
+          scale={3.2}
+          tint="#638083"
+          collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
+          castShadow={false}
+        />
+      ))}
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.stoneWallCurve}
         position={[-5.5, getTerrainHeight("region.nexus", -5.5, 22), 22]}
         rotation={[0, 2.9, 0]}
         scale={3.8}
         tint="#587474"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.22] }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -696,6 +821,7 @@ export function NexusRegion() {
         rotation={[0, -2.9, 0]}
         scale={3.8}
         tint="#587474"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.22] }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -703,18 +829,21 @@ export function NexusRegion() {
         position={[-11, getTerrainHeight("region.nexus", -11, 14), 14]}
         scale={4.2}
         tint="#5ea18c"
+        collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.treeDetailedDark}
         position={[11, getTerrainHeight("region.nexus", 11, 14), 14]}
         scale={4.4}
         tint="#5ea18c"
+        collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.rockLargeA}
         position={[-20, getTerrainHeight("region.nexus", -20, 8), 8]}
         scale={3.6}
         tint="#5d787a"
+        collider={{ shape: "ball", radius: 0.34 }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -722,6 +851,7 @@ export function NexusRegion() {
         position={[20, getTerrainHeight("region.nexus", 20, 8), 8]}
         scale={3.6}
         tint="#5d787a"
+        collider={{ shape: "ball", radius: 0.34 }}
         castShadow={false}
       />
     </group>

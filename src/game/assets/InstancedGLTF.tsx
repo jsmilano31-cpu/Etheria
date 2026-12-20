@@ -3,6 +3,7 @@
 import { useGLTF } from "@react-three/drei";
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { InstancedColliderBatch, type SolidColliderSpec } from "@/game/physics/SolidCollider";
 
 export interface InstanceTransform {
   position: [number, number, number];
@@ -19,6 +20,8 @@ interface InstancedGLTFProps {
   roughness?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Optional compound solid collider applied to every instance (trees, rocks, stumps). */
+  collider?: SolidColliderSpec;
 }
 
 class InstancedBoundary extends Component<
@@ -52,7 +55,7 @@ function InstancedGLTFInner({
   roughness,
   castShadow = true,
   receiveShadow = true,
-}: InstancedGLTFProps) {
+}: Omit<InstancedGLTFProps, "collider">) {
   const gltf = useGLTF(url);
 
   const parts = useMemo<ExtractedPart[]>(() => {
@@ -169,13 +172,16 @@ function InstancedPart({
   );
 }
 
-export function InstancedGLTF(props: InstancedGLTFProps) {
-  if (props.instances.length === 0) return null;
+export function InstancedGLTF({ collider, ...rest }: InstancedGLTFProps) {
+  if (rest.instances.length === 0) return null;
   return (
-    <InstancedBoundary url={props.url}>
-      <Suspense fallback={null}>
-        <InstancedGLTFInner {...props} />
-      </Suspense>
-    </InstancedBoundary>
+    <group>
+      {collider ? <InstancedColliderBatch instances={rest.instances} spec={collider} /> : null}
+      <InstancedBoundary url={rest.url}>
+        <Suspense fallback={null}>
+          <InstancedGLTFInner {...rest} />
+        </Suspense>
+      </InstancedBoundary>
+    </group>
   );
 }

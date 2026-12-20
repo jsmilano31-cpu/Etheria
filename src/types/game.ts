@@ -7,6 +7,8 @@ import type { AvatarKey } from "@/game/assets/assetCatalog";
 
 export type QualityPreset = "low" | "medium" | "high";
 
+export type LightingMood = "morning" | "dusk" | "twilight";
+
 export type ShellLifecyclePhase = "booting" | "ready" | "webgl_unavailable" | "error";
 
 export type CanonicalRegionId = "region.nexus" | "region.verdant_hollow";
@@ -198,6 +200,7 @@ export interface PlayerSettings {
   reducedMotion: boolean;
   audioCaptions: boolean;
   avatarKey: AvatarKey;
+  lightingMood: LightingMood;
 }
 
 export type JournalSection = "atlas" | "bestiary" | "artifacts" | "memories" | "mysteries";
@@ -216,5 +219,6 @@ export interface RegionMutableState {
   shrineActivated?: boolean;
   worldTreeAwakened?: boolean;
   rootboundGateResonant?: boolean;
+  litBraziers?: string[];
   visitedAt?: string;
 }

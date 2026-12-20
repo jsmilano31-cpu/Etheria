@@ -3,6 +3,7 @@
 import { useGLTF } from "@react-three/drei";
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import * as THREE from "three";
+import { SolidCollider, type SolidColliderSpec } from "@/game/physics/SolidCollider";
 import { disposeObject3D } from "@/game/runtime/disposeResources";
 
 export interface SafeGLTFModelProps {
@@ -16,8 +17,18 @@ export interface SafeGLTFModelProps {
   roughness?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Marks this object as non-walkthrough using a default cylinder collider if collider is omitted. */
+  solid?: boolean;
+  /** Explicit non-walkthrough Rapier collider shape in local pre-scaled model coordinates. */
+  collider?: SolidColliderSpec;
   fallback?: ReactNode;
 }
+
+const DEFAULT_SOLID_SPEC: SolidColliderSpec = {
+  shape: "cylinder",
+  radius: 0.25,
+  halfHeight: 0.55,
+};
 
 class AssetErrorBoundary extends Component<
   { fallback?: ReactNode; url: string; children: ReactNode },
@@ -58,7 +69,10 @@ function GLTFInner({
   roughness,
   castShadow = true,
   receiveShadow = true,
-}: Omit<SafeGLTFModelProps, "position" | "rotation" | "scale" | "fallback">) {
+}: Omit<
+  SafeGLTFModelProps,
+  "position" | "rotation" | "scale" | "fallback" | "solid" | "collider"
+>) {
   const gltf = useGLTF(url);
 
   const clonedScene = useMemo(() => {
@@ -120,23 +134,31 @@ export function SafeGLTFModel({
   roughness,
   castShadow = true,
   receiveShadow = true,
+  solid = false,
+  collider,
   fallback,
 }: SafeGLTFModelProps) {
+  const activeCollider = collider ?? (solid ? DEFAULT_SOLID_SPEC : undefined);
+
   return (
-    <group position={position} rotation={rotation} scale={scale}>
-      <AssetErrorBoundary url={url} fallback={fallback}>
-        <Suspense fallback={fallback ?? null}>
-          <GLTFInner
-            url={url}
-            tint={tint}
-            emissive={emissive}
-            emissiveIntensity={emissiveIntensity}
-            roughness={roughness}
-            castShadow={castShadow}
-            receiveShadow={receiveShadow}
-          />
-        </Suspense>
-      </AssetErrorBoundary>
+    <group position={position} rotation={rotation}>
+      {/* Non-walkthrough physics collider sits outside visual scale to keep Rapier math crisp */}
+      {activeCollider ? <SolidCollider spec={activeCollider} scale={scale} /> : null}
+      <group scale={scale}>
+        <AssetErrorBoundary url={url} fallback={fallback}>
+          <Suspense fallback={fallback ?? null}>
+            <GLTFInner
+              url={url}
+              tint={tint}
+              emissive={emissive}
+              emissiveIntensity={emissiveIntensity}
+              roughness={roughness}
+              castShadow={castShadow}
+              receiveShadow={receiveShadow}
+            />
+          </Suspense>
+        </AssetErrorBoundary>
+      </group>
     </group>
   );
 }

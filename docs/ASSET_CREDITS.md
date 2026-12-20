@@ -1,6 +1,6 @@
 # ETHERIA — External Asset Credits & Licensing
 
-All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.03 MB total across 71 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** licenses.
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.38 MB total across 92 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** licenses.
 
 No Blender installation is required to build, run, or extend this project.
 
@@ -15,8 +15,8 @@ No Blender installation is required to build, run, or extend this project.
 - **License:** CC0 1.0 Universal (Public Domain) — free for personal and commercial use; attribution not legally required but gratefully provided.
 - **Integrated Files (`public/assets/models/nature/`):**
   - Trees: `tree_oak.glb`, `tree_oak_dark.glb`, `tree_detailed.glb`, `tree_detailed_dark.glb`, `tree_pineTallA_detailed.glb`, `tree_pineTallB_detailed.glb`, `tree_pineRoundA.glb`, `tree_fat.glb`, `tree_plateau_dark.glb`
-  - Rocks & Cliffs: `rock_largeA.glb`, `rock_largeB.glb`, `rock_largeC.glb`, `rock_tallA.glb`, `rock_tallB.glb`, `rock_smallA.glb`, `rock_smallFlatA.glb`, `cliff_cave_rock.glb`, `cliff_large_rock.glb`
-  - Flora & Forest Props: `mushroom_redGroup.glb`, `mushroom_tanGroup.glb`, `mushroom_tanTall.glb`, `flower_yellowA.glb`, `flower_purpleA.glb`, `lily_large.glb`, `log_large.glb`, `stump_old.glb`, `plant_bushLarge.glb`, `plant_bushDetailed.glb`, `plant_flatShort.glb`, `bridge_woodRound.glb`, `bridge_stoneRound.glb`, `campfire_stones.glb`, `tent_detailedClosed.glb`, `statue_obelisk.glb`, `statue_columnDamaged.glb`, `statue_ring.glb`, `stone_tallA.glb`
+  - Rocks & Cliffs: `rock_largeA.glb`, `rock_largeB.glb`, `rock_largeC.glb`, `rock_tallA.glb`, `rock_tallB.glb`, `rock_smallA.glb`, `rock_smallFlatA.glb`, `cliff_cave_rock.glb`, `cliff_large_rock.glb`, `cliff_waterfall_rock.glb`
+  - Flora & Forest Props: `mushroom_redGroup.glb`, `mushroom_tanGroup.glb`, `mushroom_tanTall.glb`, `flower_yellowA.glb`, `flower_purpleA.glb`, `lily_large.glb`, `log_large.glb`, `log_stackLarge.glb`, `stump_old.glb`, `plant_bushLarge.glb`, `plant_bushDetailed.glb`, `plant_flatShort.glb`, `bridge_woodRound.glb`, `bridge_stoneRound.glb`, `campfire_stones.glb`, `tent_detailedClosed.glb`, `tent_detailedOpen.glb`, `statue_obelisk.glb`, `statue_column.glb`, `statue_columnDamaged.glb`, `statue_head.glb`, `statue_ring.glb`, `stone_tallA.glb`, `canoe.glb`, `canoe_paddle.glb`, `sign.glb`, `path_stoneCircle.glb`
 - **Where Used in ETHERIA:** Verdant Hollow (Arrival Glade, Oldroot Path, Mosslight Cave flora/rocks, river bridge, forest canopy, boundaries) and The Nexus (surrounding natural stonework and foliage accents).
 - **Modifications:** Runtime material roughness/color harmonization and subtle emissive accents (e.g., bioluminescent mushrooms in Mosslight Cave) applied in Three.js without modifying source geometry.
 
@@ -36,7 +36,7 @@ No Blender installation is required to build, run, or extend this project.
 - **Original Source Page:** https://kenney.nl/assets/graveyard-kit
 - **License:** CC0 1.0 Universal (Public Domain)
 - **Integrated Files (`public/assets/models/ruins/`):**
-  - `altar-stone.glb`, `pillar-obelisk.glb`, `pillar-large.glb`, `stone-wall-damaged.glb`, `stone-wall-curve.glb`, `stone-wall-column.glb`, `lantern-glass.glb`, `candle-multiple.glb`, `fire-basket.glb`, `bench.glb`, `debris.glb`, `crypt-small.glb`, plus `Textures/colormap.png`
+  - `altar-stone.glb`, `pillar-obelisk.glb`, `pillar-large.glb`, `stone-wall-damaged.glb`, `stone-wall-curve.glb`, `stone-wall-column.glb`, `iron-fence-border.glb`, `iron-fence-damaged.glb`, `detail-chalice.glb`, `lantern-glass.glb`, `candle-multiple.glb`, `fire-basket.glb`, `bench.glb`, `debris.glb`, `crypt-small.glb`, plus `Textures/colormap.png`
 - **Where Used in ETHERIA:** Whispering Shrine altar & colonnade, ancient standing obelisks, Nexus Archive pedestal, Traveler's Rest bench, and weathered ruins throughout Verdant Hollow and The Nexus.
 - **Modifications:** Runtime stone/moss tinting and dynamic point-light glow inside lanterns and shrine braziers.
 
@@ -46,7 +46,7 @@ No Blender installation is required to build, run, or extend this project.
 - **Original Source Page:** https://kenney.nl/assets/fantasy-town-kit
 - **License:** CC0 1.0 Universal (Public Domain)
 - **Integrated Files (`public/assets/models/hamlet/`):**
-  - `wall-door.glb`, `wall-window-glass.glb`, `wall-wood.glb`, `roof-gable.glb`, `roof-high-gable.glb`, `fountain-round-detail.glb`, `lantern.glb`, `cart.glb`, `fence-broken.glb`, `fence.glb`, `stall-bench.glb`, `pillar-stone.glb`, `pillar-wood.glb`, plus `Textures/colormap.png`
+  - `wall-door.glb`, `wall-window-glass.glb`, `wall-wood.glb`, `roof-gable.glb`, `roof-high-gable.glb`, `fountain-round-detail.glb`, `lantern.glb`, `cart.glb`, `fence-broken.glb`, `fence.glb`, `stall-bench.glb`, `stall-green.glb`, `pillar-stone.glb`, `pillar-wood.glb`, `watermill.glb`, `chimney.glb`, `chimney-top.glb`, `banner-green.glb`, `stairs-wide-stone-handrail.glb`, plus `Textures/colormap.png`
 - **Where Used in ETHERIA:** Abandoned Hamlet cottages, broken fences, abandoned cart, central dry fountain, lanterns, and Nexus stone plaza fountain/ring.
 - **Modifications:** Runtime weathering tint applied via Three.js materials.
 
@@ -56,7 +56,7 @@ No Blender installation is required to build, run, or extend this project.
 - **Original Source Page:** https://kenney.nl/assets/castle-kit
 - **License:** CC0 1.0 Universal (Public Domain)
 - **Integrated Files (`public/assets/models/castle/`):**
-  - `gate.glb`, `tower-square-arch.glb`, `stairs-stone.glb`, `bridge-straight.glb`, `wall-half.glb`, plus `Textures/colormap.png`
+  - `gate.glb`, `tower-square-arch.glb`, `tower-hexagon-base.glb`, `tower-hexagon-mid.glb`, `tower-hexagon-roof.glb`, `stairs-stone.glb`, `bridge-straight.glb`, `wall-half.glb`, plus `Textures/colormap.png`
 - **Where Used in ETHERIA:** The Rootbound Gate, The Nexus Portal Grounds archways, Whispering Shrine stone steps, and Nexus causeway.
 - **Modifications:** Runtime material harmonization and glowing portal shaders mounted inside archways.
 

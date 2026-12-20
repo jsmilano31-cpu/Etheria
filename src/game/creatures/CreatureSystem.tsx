@@ -1,6 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
+import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useRef, useState } from "react";
 import * as THREE from "three";
 import { audioManager } from "@/game/audio/AudioManager";
@@ -147,20 +148,31 @@ function CreatureActor({ def }: { def: CreatureDefinition }) {
   );
 
   return (
-    <group
-      ref={groupRef}
-      position={[
-        def.homePosition[0],
-        def.id === "creature.lumen_moth" ? startY + 2.1 : startY,
-        def.homePosition[2],
-      ]}
-    >
-      {def.id === "creature.mossling" ? <MosslingMesh aiState={visualState} /> : null}
-      {def.id === "creature.lumen_moth" ? <LumenMothMesh /> : null}
+    <>
       {def.id === "creature.root_guardian" ? (
-        <RootGuardianMesh awakened={hasVerdantSigil || shrineActivated} />
+        <RigidBody
+          type="fixed"
+          colliders={false}
+          position={[def.homePosition[0], startY, def.homePosition[2]]}
+        >
+          <CylinderCollider args={[2.3, 1.5]} position={[0, 2.3, 0]} />
+        </RigidBody>
       ) : null}
-    </group>
+      <group
+        ref={groupRef}
+        position={[
+          def.homePosition[0],
+          def.id === "creature.lumen_moth" ? startY + 2.1 : startY,
+          def.homePosition[2],
+        ]}
+      >
+        {def.id === "creature.mossling" ? <MosslingMesh aiState={visualState} /> : null}
+        {def.id === "creature.lumen_moth" ? <LumenMothMesh /> : null}
+        {def.id === "creature.root_guardian" ? (
+          <RootGuardianMesh awakened={hasVerdantSigil || shrineActivated} />
+        ) : null}
+      </group>
+    </>
   );
 }
 

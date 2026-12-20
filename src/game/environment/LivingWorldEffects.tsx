@@ -1,0 +1,239 @@
+"use client";
+
+import { useFrame } from "@react-three/fiber";
+import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { MODEL_PATHS } from "@/game/assets/assetCatalog";
+import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
+import { SolidCollider } from "@/game/physics/SolidCollider";
+import { useGameUIStore } from "@/stores/game-ui.store";
+
+interface SoaringBirdsProps {
+  count?: number;
+  center?: [number, number, number];
+  radius?: number;
+  color?: string;
+}
+
+/**
+ * Single-draw-call instanced flock of stylized low-poly birds gliding lazily above canopies/spires.
+ */
+export function SoaringBirds({
+  count = 10,
+  center = [0, 19, 0],
+  radius = 34,
+  color = "#ddeae4",
+}: SoaringBirdsProps) {
+  const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dummyRef = useRef(new THREE.Object3D());
+
+  const activeCount = qualityPreset === "low" ? Math.max(4, Math.floor(count * 0.5)) : count;
+
+  const birds = useMemo(
+    () =>
+      Array.from({ length: activeCount }, (_, i) => ({
+        angleOffset: (i / activeCount) * Math.PI * 2,
+        orbitRadius: radius * (0.55 + ((i * 37) % 10) * 0.06),
+        altitudeOffset: ((i * 19) % 7) * 1.15,
+        speed: 0.14 + ((i * 13) % 5) * 0.025,
+        scale: 0.65 + ((i * 7) % 4) * 0.12,
+      })),
+    [activeCount, radius],
+  );
+
+  // Stylized V-wing bird silhouette geometry (3 triangles, ultra light)
+  const geometry = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const vertices = new Float32Array([
+      // Left wing
+      0, 0, 0.35, -0.85, 0.14, -0.2, 0, 0, -0.25,
+      // Right wing
+      0, 0, 0.35, 0, 0, -0.25, 0.85, 0.14, -0.2,
+    ]);
+    geo.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.8,
+        side: THREE.DoubleSide,
+        flatShading: true,
+      }),
+    [color],
+  );
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame((state) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
+    const dummy = dummyRef.current;
+
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i]!;
+      const angle = b.angleOffset + t * b.speed;
+      const x = center[0] + Math.cos(angle) * b.orbitRadius;
+      const z = center[2] + Math.sin(angle) * b.orbitRadius;
+      const y = center[1] + b.altitudeOffset + Math.sin(t * 1.4 + b.angleOffset) * 0.85;
+      const flapScaleY = 0.55 + Math.abs(Math.sin(t * 4.2 + b.angleOffset * 2)) * 1.1;
+
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, -angle, Math.sin(t * 1.2 + b.angleOffset) * 0.16);
+      dummy.scale.set(b.scale, b.scale * flapScaleY, b.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={meshRef} args={[geometry, material, birds.length]} frustumCulled={false} />
+  );
+}
+
+interface SwayingBannerProps {
+  position: [number, number, number];
+  rotationY?: number;
+  scale?: number;
+}
+
+/**
+ * Gently swaying CC0 emerald banner mounted on a solid post.
+ */
+export function SwayingBanner({ position, rotationY = 0, scale = 2.6 }: SwayingBannerProps) {
+  const bannerRef = useRef<THREE.Group>(null);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+
+  useFrame((state) => {
+    if (!bannerRef.current || reducedMotion) return;
+    bannerRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.9 + position[0]) * 0.045;
+  });
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <SolidCollider spec={{ shape: "cylinder", radius: 0.14, halfHeight: 0.55 }} scale={scale} />
+      <group ref={bannerRef}>
+        <SafeGLTFModel url={MODEL_PATHS.hamlet.bannerGreen} scale={scale} tint="#7cc2a2" />
+      </group>
+    </group>
+  );
+}
+
+interface KindlableBrazierProps {
+  position: [number, number, number];
+  lit: boolean;
+}
+
+/**
+ * Interactive ancient brazier with solid stone base collider that ignites with flickering warm flame
+ * and point light when kindled with [E].
+ */
+export function KindlableBrazier({ position, lit }: KindlableBrazierProps) {
+  const flameRef = useRef<THREE.Mesh>(null);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+
+  useFrame((state) => {
+    if (!flameRef.current || !lit || reducedMotion) return;
+    const t = state.clock.elapsedTime;
+    const flicker = 0.88 + Math.sin(t * 9.5 + position[0]) * 0.16;
+    flameRef.current.scale.set(flicker, 1 + Math.cos(t * 7.2) * 0.18, flicker);
+    flameRef.current.rotation.y = t * 2.2;
+  });
+
+  return (
+    <group position={position}>
+      <SafeGLTFModel
+        url={MODEL_PATHS.ruins.fireBasket}
+        scale={2.4}
+        tint={lit ? "#c5b59d" : "#7b8a85"}
+        emissive={lit ? "#ffae4d" : "#3a4542"}
+        emissiveIntensity={lit ? 0.85 : 0.08}
+        collider={{ shape: "cylinder", radius: 0.24, halfHeight: 0.45 }}
+        castShadow={false}
+      />
+      {lit ? (
+        <group position={[0, 1.48, 0]}>
+          <mesh ref={flameRef}>
+            <octahedronGeometry args={[0.26, 0]} />
+            <meshBasicMaterial color="#ffd27d" />
+          </mesh>
+          <pointLight color="#ffb95c" intensity={4.8} distance={15} decay={2} />
+        </group>
+      ) : (
+        <mesh position={[0, 1.35, 0]}>
+          <dodecahedronGeometry args={[0.14, 0]} />
+          <meshStandardMaterial color="#3c4744" roughness={0.95} flatShading />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/**
+ * Weathered abandoned wooden watermill beside Verdant Hollow's stream with solid building collision
+ * and a slowly turning stylized paddle wheel.
+ */
+export function AbandonedWatermill({
+  position,
+  rotationY = 0,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+}) {
+  const wheelRef = useRef<THREE.Group>(null);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+
+  useFrame((_, delta) => {
+    if (!wheelRef.current || reducedMotion) return;
+    wheelRef.current.rotation.x += Math.min(delta, 0.05) * 0.65;
+  });
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Solid mill structure collider */}
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[1.6, 2.2, 2.4]} position={[0, 2.2, 0]} />
+      </RigidBody>
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.watermill}
+        position={[0, 0, 0]}
+        scale={2.7}
+        tint="#a6b39d"
+      />
+      {/* Stylized animated wooden waterwheel turning gently in the current */}
+      <group ref={wheelRef} position={[1.55, 1.35, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <torusGeometry args={[1.25, 0.1, 6, 12]} />
+          <meshStandardMaterial color="#614a35" roughness={0.9} flatShading />
+        </mesh>
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return (
+            <mesh
+              key={`paddle-${i}`}
+              position={[0, Math.cos(a) * 1.22, Math.sin(a) * 1.22]}
+              rotation={[a, 0, 0]}
+              castShadow
+            >
+              <boxGeometry args={[0.52, 0.08, 0.34]} />
+              <meshStandardMaterial color="#73583f" roughness={0.88} flatShading />
+            </mesh>
+          );
+        })}
+      </group>
+    </group>
+  );
+}

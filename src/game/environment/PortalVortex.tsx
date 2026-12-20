@@ -48,10 +48,11 @@ export function PortalVortex({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Flanking monolith pillars with physics collision */}
+      {/* Flanking monolith pillars + center solid barrier when portal is sealed */}
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[0.7, 2.8, 0.7]} position={[-2.35, 2.8, 0]} />
         <CuboidCollider args={[0.7, 2.8, 0.7]} position={[2.35, 2.8, 0]} />
+        {!active ? <CuboidCollider args={[1.65, 2.6, 0.45]} position={[0, 2.6, 0]} /> : null}
       </RigidBody>
 
       {/* Sourced CC0 stone archway + flanking ancient obelisks */}

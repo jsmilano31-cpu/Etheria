@@ -1,11 +1,13 @@
 "use client";
 
 import { AVATAR_OPTIONS } from "@/game/assets/assetCatalog";
+import { LIGHTING_MOOD_LIST } from "@/game/environment/lightingMoods";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
 export function TravelersRestModal() {
   const activeModal = useGameUIStore((state) => state.activeModal);
   const avatarKey = useGameUIStore((state) => state.settings.avatarKey);
+  const lightingMood = useGameUIStore((state) => state.settings.lightingMood);
   const updateSettings = useGameUIStore((state) => state.updateSettings);
   const setActiveModal = useGameUIStore((state) => state.setActiveModal);
   const closeModal = useGameUIStore((state) => state.closeModal);
@@ -61,7 +63,34 @@ export function TravelersRestModal() {
           })}
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2ea]/10 pt-5">
+        <div className="mt-6 border-t border-[#eef2ea]/10 pt-5">
+          <p className="text-[11px] tracking-[0.24em] text-[#d6b779] uppercase">
+            Verdant Hollow Time of Day
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Time of day">
+            {LIGHTING_MOOD_LIST.map((mood) => {
+              const active = lightingMood === mood.id;
+              return (
+                <button
+                  key={mood.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => updateSettings({ lightingMood: mood.id })}
+                  className={`cursor-pointer border px-3 py-2.5 text-center font-[family-name:var(--font-display)] text-[11px] tracking-[0.18em] uppercase transition ${
+                    active
+                      ? "border-[#d6b779] bg-[#d6b779]/15 text-[#eef2ea]"
+                      : "border-[#eef2ea]/12 bg-[#08100e]/60 text-[#9eb0a7] hover:border-[#eef2ea]/30"
+                  }`}
+                >
+                  {mood.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2ea]/10 pt-5">
           <button
             type="button"
             onClick={() => setActiveModal("settings")}

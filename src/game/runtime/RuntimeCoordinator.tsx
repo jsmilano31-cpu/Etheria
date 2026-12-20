@@ -243,6 +243,36 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
         return;
       }
 
+      // 5b. Kindlable Ancient Forest Braziers
+      if (target.id.startsWith("interact.verdant.brazier_")) {
+        const currentRegionState = player.regionStates["region.verdant_hollow"] ?? {};
+        const litSet = new Set(currentRegionState.litBraziers ?? []);
+        if (!litSet.has(target.id)) {
+          litSet.add(target.id);
+          player.updateRegionState("region.verdant_hollow", {
+            litBraziers: Array.from(litSet),
+          });
+          audioManager.playDiscovery();
+          ui.showAudioCaption(`Warm fire crackles to life in the ${target.label}`);
+          ui.showDiscoveryToast({
+            discoveryId: `mechanism.${target.id}`,
+            discoveryType: "mechanism",
+            regionId,
+            title: `${target.label} Kindled`,
+            subtitle: "A warm beacon illuminates the forest path",
+            discoveredAt: nowIso,
+          });
+          saveService.scheduleSave(
+            player.toSaveData({
+              position: [playerRuntimeRef.x, playerRuntimeRef.y + 1, playerRuntimeRef.z],
+              rotation: playerRuntimeRef.yaw,
+            }),
+            false,
+          );
+        }
+        return;
+      }
+
       // 6. Creature Study / Bestiary Documentation
       if (target.type === "observe" && target.creatureId) {
         const creature = getCreatureById(target.creatureId);
@@ -490,12 +520,16 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
     }
 
     // 2. Build dynamic interactable candidates (static region interactables + live creature study prompts)
+    const litBraziers = new Set(player.regionStates["region.verdant_hollow"]?.litBraziers ?? []);
     const staticItems = getInteractablesByRegion(regionId).filter((item) => {
       if (
         item.id === "interact.verdant.verdant_sigil" &&
         player.hasArtifact("artifact.verdant_sigil")
       ) {
         return false; // Already collected!
+      }
+      if (item.id.startsWith("interact.verdant.brazier_") && litBraziers.has(item.id)) {
+        return false; // Already lit!
       }
       return true;
     });

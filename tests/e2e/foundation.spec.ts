@@ -44,6 +44,29 @@ test.describe("ETHERIA MVP Full Journey", () => {
     );
     console.log("[PERF] Nexus metrics:", JSON.stringify(nexusMetrics));
 
+    // 2b. Verify Rapier non-walkthrough solid collision against The World Tree trunk
+    await page.evaluate(() => {
+      (
+        window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
+      ).__ETHERIA_DEBUG__.teleport(0, 4.6);
+    });
+    await page.waitForTimeout(200);
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(1100);
+    await page.keyboard.up("KeyW");
+    const posAfterTreeBump = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __ETHERIA_DEBUG__: { getPosition: () => { x: number; y: number; z: number } };
+        }
+      ).__ETHERIA_DEBUG__.getPosition(),
+    );
+    const distFromWorldTree = Math.hypot(posAfterTreeBump.x, posAfterTreeBump.z);
+    console.log("[COLLISION] World Tree stop pos:", JSON.stringify(posAfterTreeBump));
+    // Must have moved forward from z=4.6 yet remain blocked outside the solid trunk radius (>= 2.1m)
+    expect(posAfterTreeBump.z).toBeLessThan(4.2);
+    expect(distFromWorldTree).toBeGreaterThanOrEqual(2.1);
+
     // 3. Test Journal overlay (all 5 tabs)
     await page.keyboard.press("KeyJ");
     await expect(page.getByRole("dialog", { name: "Explorer's Journal" })).toBeVisible();
@@ -87,6 +110,41 @@ test.describe("ETHERIA MVP Full Journey", () => {
       ).__ETHERIA_DEBUG__.getMetrics(),
     );
     console.log("[PERF] Verdant Hollow metrics:", JSON.stringify(verdantMetrics));
+
+    // 5b. Verify Rapier non-walkthrough solid collision against the Abandoned Watermill building
+    await page.evaluate(() => {
+      (
+        window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
+      ).__ETHERIA_DEBUG__.teleport(-15.5, 10.4);
+    });
+    await page.waitForTimeout(200);
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(1100);
+    await page.keyboard.up("KeyW");
+    const posAfterMillBump = await page.evaluate(() =>
+      (
+        window as unknown as {
+          __ETHERIA_DEBUG__: { getPosition: () => { x: number; y: number; z: number } };
+        }
+      ).__ETHERIA_DEBUG__.getPosition(),
+    );
+    console.log("[COLLISION] Watermill stop pos:", JSON.stringify(posAfterMillBump));
+    // Watermill sits at (-15.5, 6.8) with z half-extent 1.6m -> walking north must stop outside z >= 7.8
+    expect(posAfterMillBump.z).toBeLessThan(10.0);
+    expect(posAfterMillBump.z).toBeGreaterThanOrEqual(7.8);
+
+    // 5c. Kindle an ancient trail brazier with [E] and verify prompt clears once lit
+    await page.evaluate(() => {
+      (
+        window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
+      ).__ETHERIA_DEBUG__.teleport(-3.4, 27.0);
+    });
+    await expect(page.getByText(/Kindle Oldroot Trail Brazier/i)).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("KeyE");
+    await expect(page.getByText(/Oldroot Trail Brazier Kindled/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/Kindle Oldroot Trail Brazier/i)).not.toBeVisible({
+      timeout: 5_000,
+    });
 
     // 6. Claim the Verdant Sigil artifact near Whispering Shrine
     await page.evaluate(() => {
@@ -174,6 +232,10 @@ test.describe("ETHERIA MVP Full Journey", () => {
     const highPreset = page.getByRole("radio", { name: /High/i });
     await highPreset.click();
     await expect(highPreset).toHaveAttribute("aria-checked", "true");
+
+    const duskMood = page.getByRole("radio", { name: /Golden Dusk/i });
+    await duskMood.click();
+    await expect(duskMood).toHaveAttribute("aria-checked", "true");
 
     const switches = page.getByRole("switch");
     await switches.first().click();

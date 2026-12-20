@@ -28,6 +28,7 @@ export const regionMutableStateSchema = z.object({
   shrineActivated: z.boolean().optional(),
   worldTreeAwakened: z.boolean().optional(),
   rootboundGateResonant: z.boolean().optional(),
+  litBraziers: z.array(z.string()).optional(),
   visitedAt: z.string().optional(),
 });
 
@@ -42,6 +43,7 @@ export const playerSettingsSchema = z.object({
   reducedMotion: z.boolean().default(false),
   audioCaptions: z.boolean().default(true),
   avatarKey: z.enum(["explorerA", "explorerB", "knight", "raider"]).default("explorerA"),
+  lightingMood: z.enum(["morning", "dusk", "twilight"]).default("morning"),
 });
 
 export const saveDataSchema = z.object({
@@ -76,6 +78,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   reducedMotion: false,
   audioCaptions: true,
   avatarKey: "explorerA",
+  lightingMood: "morning",
 };
 
 export function createFreshSaveData(

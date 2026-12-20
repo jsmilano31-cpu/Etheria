@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
+import { BallCollider, CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { MODEL_PATHS } from "@/game/assets/assetCatalog";
@@ -9,6 +9,13 @@ import { InstancedGLTF, type InstanceTransform } from "@/game/assets/InstancedGL
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
 import { CreatureSystem } from "@/game/creatures/CreatureSystem";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
+import { VERDANT_LIGHTING_MOODS } from "@/game/environment/lightingMoods";
+import {
+  AbandonedWatermill,
+  KindlableBrazier,
+  SoaringBirds,
+  SwayingBanner,
+} from "@/game/environment/LivingWorldEffects";
 import { PortalVortex } from "@/game/environment/PortalVortex";
 import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyAtmosphere";
 import { MosslightWaterfall, StylizedVerdantStream } from "@/game/environment/StylizedWater";
@@ -38,6 +45,14 @@ function isClearOfLandmarks(x: number, z: number): boolean {
   if (Math.hypot(x - 30, z - 4) < 11.2) return false; // Mosslight Cave
   if (Math.hypot(x - 0, z + 18) < 13.5) return false; // Whispering Shrine
   if (Math.hypot(x - 0, z + 44) < 10.5) return false; // Rootbound Gate
+  if (Math.hypot(x + 15.5, z - 6.8) < 7.2) return false; // Abandoned Watermill
+  if (Math.hypot(x + 19, z + 24) < 7.5) return false; // Sunken Stone Colossus Glade
+  if (Math.hypot(x - 38, z + 32) < 7.5) return false; // Distant Ridge Watchtower Ruin
+  if (Math.hypot(x - 11.5, z - 15.6) < 4.5) return false; // Moored Riverside Canoe
+  if (Math.hypot(x - 2.4, z - 22.0) < 3.0) return false; // Oldroot Crossroads Signpost
+  if (Math.hypot(x + 3.4, z - 25.5) < 3.0) return false; // Oldroot Trail Brazier
+  if (Math.hypot(x + 23.2, z - 11.4) < 3.0) return false; // Hamlet Hearth Brazier
+  if (Math.hypot(x - 4.2, z + 2.8) < 3.0) return false; // Sanctuary Path Brazier
 
   if (x < 0 && x > -28 && Math.abs(z - THREE.MathUtils.lerp(20, 8, Math.abs(x) / 28)) < 3.6) {
     return false;
@@ -68,6 +83,7 @@ function VerdantSigilPedestal({ collected }: { collected: boolean }) {
         position={[0, 0, 0]}
         scale={2.25}
         tint="#95bfa9"
+        collider={{ shape: "cylinder", radius: 0.36, halfHeight: 0.45 }}
       />
       <GlowingRuneFloor
         position={[0, 0.06, 0]}
@@ -137,7 +153,14 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
         intensity={activated ? 1.8 : 0.55}
       />
 
-      {/* Central ancient altar with physics collider */}
+      {/* Ancient stone circle ground medallion & central altar with chalice relic */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.pathStoneCircle}
+        position={[0, 0.03, 0]}
+        scale={[5.6, 1.0, 5.6]}
+        tint="#7a948a"
+        castShadow={false}
+      />
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[1.3, 0.85, 0.9]} position={[0, 0.85, 0]} />
       </RigidBody>
@@ -147,15 +170,30 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
         scale={2.35}
         tint={activated ? "#a7d5c2" : "#899c94"}
       />
-
-      {/* Southern approach stairs */}
       <SafeGLTFModel
-        url={MODEL_PATHS.castle.stairsStone}
-        position={[0, -0.55, 8.6]}
-        rotation={[0, Math.PI / 2, 0]}
-        scale={[3.2, 2.2, 4.6]}
+        url={MODEL_PATHS.ruins.detailChalice}
+        position={[0, 1.52, 0]}
+        scale={2.2}
+        tint="#e8cf8a"
+        emissive={activated ? "#62f2c3" : "#d6b779"}
+        emissiveIntensity={activated ? 1.15 : 0.45}
+        castShadow={false}
+      />
+
+      {/* Grand southern approach handrail stairs & swaying emerald banners */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.stairsWideHandrail}
+        position={[0, -0.72, 9.5]}
+        rotation={[0, Math.PI, 0]}
+        scale={[3.2, 1.6, 2.8]}
         tint="#8ca098"
       />
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[0.25, 1.0, 1.4]} position={[-1.75, 0.4, 9.5]} />
+        <CuboidCollider args={[0.25, 1.0, 1.4]} position={[1.75, 0.4, 9.5]} />
+      </RigidBody>
+      <SwayingBanner position={[-4.5, 0, 7.6]} rotationY={0.3} scale={2.8} />
+      <SwayingBanner position={[4.5, 0, 7.6]} rotationY={-0.3} scale={2.8} />
 
       {/* Ring of ancient monolith pillars & weathered walls */}
       {pillarAngles.map((angle, idx) => {
@@ -181,6 +219,7 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
         rotation={[0, 0.65, 0]}
         scale={3.6}
         tint="#7f958d"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.22] }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.stoneWallDamaged}
@@ -188,6 +227,7 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
         rotation={[0, -0.65, 0]}
         scale={3.6}
         tint="#7f958d"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.16] }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.debris}
@@ -195,6 +235,7 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
         rotation={[0, 0.8, 0]}
         scale={2.4}
         tint="#7a9188"
+        collider={{ shape: "ball", radius: 0.28 }}
         castShadow={false}
       />
 
@@ -206,6 +247,7 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
             scale={2.4}
             emissive={activated ? "#62f2c3" : "#e5b961"}
             emissiveIntensity={activated ? 1.1 : 0.45}
+            collider={{ shape: "cylinder", radius: 0.24, halfHeight: 0.45 }}
             castShadow={false}
           />
           <mesh position={[0, 1.45, 0]}>
@@ -306,6 +348,20 @@ function AbandonedHamletCluster() {
           scale={2.8}
           tint="#8ea190"
         />
+        <SafeGLTFModel
+          url={MODEL_PATHS.hamlet.chimney}
+          position={[0.85, 3.7, -0.45]}
+          scale={2.2}
+          tint="#8b978d"
+          castShadow={false}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.hamlet.chimneyTop}
+          position={[0.85, 5.15, -0.45]}
+          scale={2.2}
+          tint="#8b978d"
+          castShadow={false}
+        />
       </group>
 
       {/* Cottage 2 (south-west) */}
@@ -346,6 +402,13 @@ function AbandonedHamletCluster() {
           scale={2.8}
           tint="#879c8b"
         />
+        <SafeGLTFModel
+          url={MODEL_PATHS.hamlet.chimney}
+          position={[-0.75, 3.5, 0.55]}
+          scale={2.0}
+          tint="#89968c"
+          castShadow={false}
+        />
       </group>
 
       {/* Ruined third cottage stone corner & moss-draped overhang (north) */}
@@ -355,21 +418,42 @@ function AbandonedHamletCluster() {
           position={[0, 0, 0]}
           scale={3.1}
           tint="#8c9d90"
+          collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.16] }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.hamlet.pillarWood}
           position={[-1.8, 0, 1.2]}
           scale={2.6}
           tint="#9ca694"
+          collider={{ shape: "cylinder", radius: 0.15, halfHeight: 0.5 }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.hamlet.stallBench}
           position={[0.4, 0, 1.6]}
           scale={2.4}
           tint="#9fa894"
+          collider={{ shape: "cuboid", halfExtents: [0.35, 0.24, 0.2] }}
           castShadow={false}
         />
       </group>
+
+      {/* Weathered emerald market stall & timber log pile framing the village square */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.stallGreen}
+        position={[5.2, 0, -0.8]}
+        rotation={[0, -1.25, 0]}
+        scale={2.4}
+        tint="#8eb89d"
+        collider={{ shape: "cuboid", halfExtents: [0.46, 0.55, 0.46] }}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.logStackLarge}
+        position={[-2.8, 0, -6.2]}
+        rotation={[0, 0.4, 0]}
+        scale={2.4}
+        tint="#9fa694"
+        collider={{ shape: "cuboid", halfExtents: [0.32, 0.19, 0.35] }}
+      />
 
       {/* Central dry village fountain & Hearth Ledger Slate */}
       <RigidBody type="fixed" colliders={false}>
@@ -388,6 +472,7 @@ function AbandonedHamletCluster() {
         tint="#8ec4b0"
         emissive="#47d9aa"
         emissiveIntensity={0.42}
+        collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.55 }}
       />
 
       {/* Abandoned cart, broken fences, benches & flickering warm lantern */}
@@ -397,6 +482,7 @@ function AbandonedHamletCluster() {
         rotation={[0, -0.8, 0]}
         scale={2.2}
         tint="#adb29c"
+        collider={{ shape: "cuboid", halfExtents: [0.42, 0.3, 0.52] }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.fenceBroken}
@@ -404,6 +490,7 @@ function AbandonedHamletCluster() {
         rotation={[0, 0.3, 0]}
         scale={2.6}
         tint="#9ca692"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.28, 0.12] }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -412,6 +499,7 @@ function AbandonedHamletCluster() {
         rotation={[0, 0.15, 0]}
         scale={2.6}
         tint="#9ca692"
+        collider={{ shape: "cuboid", halfExtents: [0.48, 0.28, 0.12] }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -420,6 +508,7 @@ function AbandonedHamletCluster() {
         rotation={[0, 0.5, 0]}
         scale={2.2}
         tint="#a3ad9a"
+        collider={{ shape: "cuboid", halfExtents: [0.38, 0.22, 0.18] }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -428,6 +517,7 @@ function AbandonedHamletCluster() {
         scale={2.2}
         emissive="#f4cc7a"
         emissiveIntensity={0.85}
+        collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
         castShadow={false}
       />
       <pointLight
@@ -466,11 +556,19 @@ function MosslightCaveGrotto() {
         tint="#597373"
       />
       <SafeGLTFModel
+        url={MODEL_PATHS.nature.cliffWaterfall}
+        position={[4.1, -0.3, 1.3]}
+        rotation={[0, -Math.PI / 2, 0]}
+        scale={[6.2, 6.2, 5.2]}
+        tint="#557577"
+      />
+      <SafeGLTFModel
         url={MODEL_PATHS.nature.rockTallB}
         position={[3.6, -0.2, 5.4]}
         rotation={[0, 0.7, 0]}
         scale={5.4}
         tint="#587070"
+        collider={{ shape: "cylinder", radius: 0.3, halfHeight: 0.52 }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.rockLargeC}
@@ -478,6 +576,7 @@ function MosslightCaveGrotto() {
         rotation={[0, 1.1, 0]}
         scale={4.8}
         tint="#627d79"
+        collider={{ shape: "ball", radius: 0.34 }}
       />
 
       {/* Cascading spring waterfall feeding the glowing grotto pool */}
@@ -496,7 +595,12 @@ function MosslightCaveGrotto() {
         />
       </mesh>
 
-      {/* Luminous teal crystal clusters growing along the grotto walls */}
+      {/* Luminous teal crystal clusters growing along the grotto walls (solid) */}
+      <RigidBody type="fixed" colliders={false}>
+        <BallCollider args={[0.52]} position={[-2.8, 0.6, -3.4]} />
+        <BallCollider args={[0.52]} position={[2.8, 0.7, 3.6]} />
+        <BallCollider args={[0.52]} position={[2.9, 0.9, -2.5]} />
+      </RigidBody>
       {[
         [-2.8, 0.6, -3.4, 0.25, 0.35],
         [2.8, 0.7, 3.6, -0.2, 0.4],
@@ -556,7 +660,7 @@ function MosslightCaveGrotto() {
         castShadow={false}
       />
 
-      {/* Carved Luminous Cave Mural obelisk (interactable) */}
+      {/* Carved Luminous Cave Mural obelisk (interactable & solid) */}
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.pillarObelisk}
         position={[1.5, 0, -0.8]}
@@ -565,6 +669,7 @@ function MosslightCaveGrotto() {
         tint="#82d9ce"
         emissive="#3ee0cd"
         emissiveIntensity={0.7}
+        collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.6 }}
       />
       <pointLight
         position={[1.0, 2.6, 0]}
@@ -597,7 +702,11 @@ function RootboundGateLandmark({ resonant }: { resonant: boolean }) {
         heightened={resonant}
       />
 
-      {/* Colossal stylized roots & hanging moss vines cradling the northern arch */}
+      {/* Colossal stylized roots & hanging moss vines cradling the northern arch (solid) */}
+      <RigidBody type="fixed" colliders={false}>
+        <CylinderCollider args={[2.6, 0.55]} position={[-3.3, 2.6, 0.4]} />
+        <CylinderCollider args={[2.6, 0.55]} position={[3.3, 2.6, 0.4]} />
+      </RigidBody>
       <mesh position={[-3.3, 2.8, 0.4]} rotation={[0.1, 0.2, -0.35]} castShadow>
         <cylinderGeometry args={[0.25, 0.65, 6.2, 6]} />
         <meshStandardMaterial color="#4a3c2f" roughness={0.92} flatShading />
@@ -619,18 +728,21 @@ function RootboundGateLandmark({ resonant }: { resonant: boolean }) {
         position={[-6.8, -0.2, 1.2]}
         scale={6.4}
         tint="#7fa88b"
+        collider={{ shape: "cylinder", radius: 0.2, halfHeight: 0.55 }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.treeFat}
         position={[6.8, -0.2, 1.2]}
         scale={6.4}
         tint="#7fa88b"
+        collider={{ shape: "cylinder", radius: 0.2, halfHeight: 0.55 }}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.statueColumnDamaged}
         position={[5.4, 0, 2.5]}
         scale={3.1}
         tint="#89a69b"
+        collider={{ shape: "cylinder", radius: 0.2, halfHeight: 0.5 }}
         castShadow={false}
       />
       <SafeGLTFModel
@@ -641,19 +753,129 @@ function RootboundGateLandmark({ resonant }: { resonant: boolean }) {
         tint="#8fb8a8"
         emissive="#58d8b2"
         emissiveIntensity={0.42}
+        collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.6 }}
       />
+    </group>
+  );
+}
+
+/**
+ * Hidden northwestern glade cradling a half-buried ancient stone colossus head & fallen columns.
+ */
+function SunkenColossusGlade() {
+  const y = getTerrainHeight("region.verdant_hollow", -19, -24);
+
+  return (
+    <group position={[-19, y, -24]}>
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.statueHead}
+        position={[0, -0.35, 0]}
+        rotation={[0.12, 0.72, -0.08]}
+        scale={5.2}
+        tint="#7ea095"
+        collider={{ shape: "ball", radius: 0.4 }}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.statueColumn}
+        position={[-3.6, 0, -1.6]}
+        rotation={[0, 0.3, 0]}
+        scale={3.6}
+        tint="#7b9990"
+        collider={{ shape: "cylinder", radius: 0.18, halfHeight: 0.52 }}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.statueColumnDamaged}
+        position={[3.4, 0, 1.8]}
+        rotation={[0, -0.5, 0]}
+        scale={3.4}
+        tint="#7b9990"
+        collider={{ shape: "cylinder", radius: 0.18, halfHeight: 0.42 }}
+      />
+      {/* Walkable ferns and violet wildflowers framing the colossus */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.flowerPurple}
+        position={[-1.8, 0, 2.2]}
+        scale={2.6}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.flowerPurple}
+        position={[2.0, 0, -1.9]}
+        scale={2.4}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.fernShort}
+        position={[-2.2, 0, 1.0]}
+        scale={3.2}
+        tint="#63a87d"
+        castShadow={false}
+      />
+      <pointLight
+        position={[0.4, 2.4, 1.2]}
+        color="#68e8c8"
+        intensity={2.4}
+        distance={11}
+        decay={2}
+      />
+    </group>
+  );
+}
+
+/**
+ * Ruined hexagonal watchtower rising along the northeastern forest ridge to deepen the skyline.
+ */
+function DistantRidgeWatchtower() {
+  const y = getTerrainHeight("region.verdant_hollow", 38, -32);
+
+  return (
+    <group position={[38, y - 0.3, -32]} rotation={[0, -0.45, 0]}>
+      <SafeGLTFModel
+        url={MODEL_PATHS.castle.towerHexBase}
+        position={[0, 0, 0]}
+        scale={4.2}
+        tint="#7a928a"
+        collider={{ shape: "cylinder", radius: 0.48, halfHeight: 1.4 }}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.castle.towerHexMid}
+        position={[0, 4.1, 0]}
+        scale={4.2}
+        tint="#7c948c"
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.castle.towerHexRoof}
+        position={[0, 8.1, 0]}
+        scale={4.2}
+        tint="#6e8c84"
+      />
+      <mesh position={[0, 11.4, 0]}>
+        <octahedronGeometry args={[0.55, 0]} />
+        <meshStandardMaterial
+          color="#f0d38b"
+          emissive="#e5be6d"
+          emissiveIntensity={1.45}
+          flatShading
+        />
+      </mesh>
     </group>
   );
 }
 
 export function VerdantHollowRegion() {
   const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const lightingMood = useGameUIStore((state) => state.settings.lightingMood);
   const hasVerdantSigil = usePlayerStore((state) =>
     Boolean(state.artifacts["artifact.verdant_sigil"]),
   );
   const shrineActivated = usePlayerStore((state) =>
     Boolean(state.regionStates["region.verdant_hollow"]?.shrineActivated),
   );
+  const litBraziersList = usePlayerStore(
+    (state) => state.regionStates["region.verdant_hollow"]?.litBraziers,
+  );
+  const litBraziers = useMemo(() => new Set(litBraziersList ?? []), [litBraziersList]);
+  const mood = VERDANT_LIGHTING_MOODS[lightingMood];
 
   const densityMultiplier = qualityPreset === "low" ? 0.45 : qualityPreset === "medium" ? 0.8 : 1.0;
 
@@ -803,32 +1025,39 @@ export function VerdantHollowRegion() {
 
   const gladeY = getTerrainHeight("region.verdant_hollow", 0, 42);
   const waystoneY = getTerrainHeight("region.verdant_hollow", -4.5, 36.5);
+  const signY = getTerrainHeight("region.verdant_hollow", 2.4, 22.0);
+  const canoeY = getTerrainHeight("region.verdant_hollow", 11.5, 15.6);
+  const millY = getTerrainHeight("region.verdant_hollow", -15.5, 6.8);
   const bridgeX = getVerdantPathCenterX(13);
   const bridgeZ = getVerdantStreamCenterZ(bridgeX);
   const shrineY = getTerrainHeight("region.verdant_hollow", 0, -18);
   const hamletY = getTerrainHeight("region.verdant_hollow", -28, 8);
+  const brazierOldrootY = getTerrainHeight("region.verdant_hollow", -3.4, 25.5);
+  const brazierHamletY = getTerrainHeight("region.verdant_hollow", -23.2, 11.4);
+  const brazierNorthY = getTerrainHeight("region.verdant_hollow", 4.2, -2.8);
 
   return (
     <group name="region-verdant-hollow">
-      {/* Stylized sunlit forest sky dome */}
+      {/* Stylized forest sky dome driven by selectable atmospheric lighting mood */}
       <SkyDome
-        topColor="#1f4e52"
-        midColor="#3f7c6f"
-        horizonColor="#96cab2"
-        sunDirection={[0.55, 0.72, 0.42]}
-        sunColor="#fff2c8"
+        topColor={mood.skyTop}
+        midColor={mood.skyMid}
+        horizonColor={mood.skyHorizon}
+        sunDirection={mood.sunDirection}
+        sunColor={mood.sunColor}
+        showStars={mood.showStars}
       />
 
       <TerrainMesh regionId="region.verdant_hollow" />
       <StylizedVerdantStream />
 
-      {/* Warm sunlit canopy lighting */}
-      <ambientLight intensity={0.55} color="#d6ede0" />
-      <hemisphereLight args={["#aae8cf", "#2a432d", 0.85]} />
+      {/* Mood-driven atmospheric canopy lighting */}
+      <ambientLight intensity={mood.ambientIntensity} color={mood.ambientColor} />
+      <hemisphereLight args={[mood.hemiSky, mood.hemiGround, mood.hemiIntensity]} />
       <directionalLight
-        position={[36, 48, 28]}
-        intensity={2.05}
-        color="#fff0c8"
+        position={mood.sunPosition}
+        intensity={mood.sunIntensity}
+        color={mood.sunColor}
         castShadow={qualityPreset !== "low"}
         shadow-mapSize-width={qualityPreset === "high" ? 2048 : 1024}
         shadow-mapSize-height={qualityPreset === "high" ? 2048 : 1024}
@@ -847,29 +1076,40 @@ export function VerdantHollowRegion() {
         height={22}
         radiusTop={1.6}
         radiusBottom={5.2}
-        opacity={0.095}
+        color={mood.sunbeamColor}
+        opacity={mood.sunbeamOpacity}
       />
       <SunbeamShaft
         position={[bridgeX, 0, bridgeZ]}
         height={24}
         radiusTop={1.4}
         radiusBottom={4.5}
-        opacity={0.08}
+        color={mood.sunbeamColor}
+        opacity={mood.sunbeamOpacity * 0.85}
       />
       <SunbeamShaft
         position={[0, shrineY, -18]}
         height={28}
         radiusTop={1.8}
         radiusBottom={6.2}
-        color={shrineActivated ? "#96ffe0" : "#fff2c6"}
-        opacity={shrineActivated ? 0.13 : 0.09}
+        color={shrineActivated ? "#96ffe0" : mood.sunbeamColor}
+        opacity={shrineActivated ? 0.13 : mood.sunbeamOpacity}
       />
       <SunbeamShaft
         position={[-27, hamletY, 8]}
         height={22}
         radiusTop={1.3}
         radiusBottom={4.4}
-        opacity={0.075}
+        color={mood.sunbeamColor}
+        opacity={mood.sunbeamOpacity * 0.8}
+      />
+
+      {/* Soaring woodland birds gliding high above the forest canopy */}
+      <SoaringBirds
+        count={10}
+        center={[0, 21, 0]}
+        radius={40}
+        color={lightingMood === "twilight" ? "#a6d2dc" : "#e3efe8"}
       />
 
       {/* Drifting sunlit pollen + glowing teal motes near cave & shrine */}
@@ -879,7 +1119,7 @@ export function VerdantHollowRegion() {
         spreadZ={48}
         minY={0.8}
         maxY={8.5}
-        color="#d2f7dd"
+        color={lightingMood === "twilight" ? "#7bf5e4" : "#d2f7dd"}
         size={0.08}
       />
       <FloatingMotes
@@ -892,12 +1132,27 @@ export function VerdantHollowRegion() {
         size={0.075}
       />
 
+      {/* ======================== INTERACTIVE KINDLABLE TRAIL BRAZIERS ======================== */}
+      <KindlableBrazier
+        position={[-3.4, brazierOldrootY, 25.5]}
+        lit={litBraziers.has("interact.verdant.brazier_oldroot")}
+      />
+      <KindlableBrazier
+        position={[-23.2, brazierHamletY, 11.4]}
+        lit={litBraziers.has("interact.verdant.brazier_hamlet")}
+      />
+      <KindlableBrazier
+        position={[4.2, brazierNorthY, -2.8]}
+        lit={litBraziers.has("interact.verdant.brazier_north")}
+      />
+
       {/* ======================== LANDMARK 1: ARRIVAL GLADE ======================== */}
       <group position={[0, gladeY, 42]}>
         <SafeGLTFModel
           url={MODEL_PATHS.nature.campfireStones}
           position={[4.2, 0, 1.5]}
           scale={2.4}
+          collider={{ shape: "cylinder", radius: 0.34, halfHeight: 0.2 }}
           castShadow={false}
         />
         {/* Warm campfire ember core */}
@@ -906,17 +1161,28 @@ export function VerdantHollowRegion() {
           <meshBasicMaterial color="#ffb85c" />
         </mesh>
         <SafeGLTFModel
-          url={MODEL_PATHS.nature.tentClosed}
+          url={MODEL_PATHS.nature.tentOpen}
           position={[6.5, 0, 3.2]}
           rotation={[0, -0.9, 0]}
           scale={2.6}
           tint="#b6c4b0"
+          collider={{ shape: "cuboid", halfExtents: [0.42, 0.3, 0.34] }}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.nature.logLarge}
           position={[3.2, 0, 3.6]}
           rotation={[0, 0.5, 0]}
           scale={2.4}
+          collider={{ shape: "cuboid", halfExtents: [0.32, 0.15, 0.15] }}
+          castShadow={false}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.logStackLarge}
+          position={[5.2, 0, 0.1]}
+          rotation={[0, 0.8, 0]}
+          scale={2.3}
+          tint="#a8b09c"
+          collider={{ shape: "cuboid", halfExtents: [0.32, 0.19, 0.35] }}
           castShadow={false}
         />
         <SafeGLTFModel
@@ -925,6 +1191,7 @@ export function VerdantHollowRegion() {
           scale={2.5}
           emissive="#f4d284"
           emissiveIntensity={0.85}
+          collider={{ shape: "cylinder", radius: 0.16, halfHeight: 0.45 }}
           castShadow={false}
         />
         <pointLight
@@ -935,7 +1202,7 @@ export function VerdantHollowRegion() {
           decay={2}
         />
       </group>
-      {/* Inspectable Glade Waystone */}
+      {/* Inspectable Glade Waystone (solid) */}
       <SafeGLTFModel
         url={MODEL_PATHS.nature.statueObelisk}
         position={[-4.5, waystoneY, 36.5]}
@@ -944,12 +1211,47 @@ export function VerdantHollowRegion() {
         tint="#9bc2b2"
         emissive="#58d8b2"
         emissiveIntensity={0.34}
+        collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.65 }}
       />
 
-      {/* ======================== LANDMARK 2: OLDROOT PATH & BRIDGE ======================== */}
+      {/* ======================== LANDMARK 2: OLDROOT PATH, BRIDGE, SIGNPOST & RIVERBANK ======================== */}
+      {/* Oldroot Crossroads Signpost (inspectable & solid) */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.sign}
+        position={[2.4, signY, 22.0]}
+        rotation={[0, -0.5, 0]}
+        scale={3.6}
+        tint="#b0aa94"
+        collider={{ shape: "cylinder", radius: 0.08, halfHeight: 0.24 }}
+      />
+
+      {/* Moored Explorer's Canoe & Paddle resting by the eastern riverbank */}
+      <group position={[11.5, canoeY, 15.6]} rotation={[0, 0.35, 0]}>
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.canoe}
+          scale={3.4}
+          tint="#ab9e84"
+          collider={{ shape: "cuboid", halfExtents: [0.18, 0.14, 0.56] }}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.canoePaddle}
+          position={[0.45, 0.22, 0.1]}
+          rotation={[0.2, 0.6, 0.5]}
+          scale={3.0}
+          tint="#b5a689"
+          castShadow={false}
+        />
+      </group>
+
+      {/* Abandoned Wooden Watermill turning beside the western stream bank */}
+      <AbandonedWatermill position={[-15.5, millY, 6.8]} rotationY={-Math.PI / 2} />
+
       <group position={[bridgeX, -0.05, bridgeZ]} rotation={[0, 0.12, 0]}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[2.3, 0.25, 3.8]} position={[0, 0.35, 0]} />
+          {/* Solid bridge side guardrails so travelers cannot walk sideways through timber rails */}
+          <CuboidCollider args={[0.18, 0.65, 3.7]} position={[-2.25, 0.95, 0]} />
+          <CuboidCollider args={[0.18, 0.65, 3.7]} position={[2.25, 0.95, 0]} />
         </RigidBody>
         <SafeGLTFModel
           url={MODEL_PATHS.nature.bridgeWood}
@@ -969,6 +1271,7 @@ export function VerdantHollowRegion() {
           scale={2.1}
           emissive="#f4d284"
           emissiveIntensity={0.8}
+          collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.45 }}
           castShadow={false}
         />
         <SafeGLTFModel
@@ -977,6 +1280,7 @@ export function VerdantHollowRegion() {
           scale={2.1}
           emissive="#f4d284"
           emissiveIntensity={0.8}
+          collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.45 }}
           castShadow={false}
         />
       </group>
@@ -1009,49 +1313,62 @@ export function VerdantHollowRegion() {
       {/* ======================== LANDMARK 6: THE ROOTBOUND GATE ======================== */}
       <RootboundGateLandmark resonant={hasVerdantSigil || shrineActivated} />
 
+      {/* ======================== HIDDEN GLADES & HORIZON LANDMARKS ======================== */}
+      <SunkenColossusGlade />
+      <DistantRidgeWatchtower />
+
       {/* ======================== INSTANCED FOREST CANOPY, BOULDERS & FLORA ======================== */}
+      {/* Solid non-walkthrough tree trunks, boulders & stumps */}
       <InstancedGLTF
         url={MODEL_PATHS.nature.treeOak}
         instances={foliage.oaks}
         tint="#8cc79c"
         castShadow={qualityPreset !== "low"}
+        collider={{ shape: "cylinder", radius: 0.11, halfHeight: 0.45 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.treeOakDark}
         instances={foliage.darkOaks}
         tint="#6ea88c"
         castShadow={false}
+        collider={{ shape: "cylinder", radius: 0.11, halfHeight: 0.45 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.treePineTallA}
         instances={foliage.pinesA}
         tint="#72b393"
         castShadow={qualityPreset !== "low"}
+        collider={{ shape: "cylinder", radius: 0.11, halfHeight: 0.45 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.treePineTallB}
         instances={foliage.pinesB}
         tint="#63a488"
         castShadow={false}
+        collider={{ shape: "cylinder", radius: 0.11, halfHeight: 0.45 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.treePlateauDark}
         instances={foliage.plateauTrees}
         tint="#78b392"
         castShadow={false}
+        collider={{ shape: "cylinder", radius: 0.11, halfHeight: 0.45 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.rockLargeA}
         instances={foliage.rocksLarge}
         tint="#7e948c"
         castShadow={false}
+        collider={{ shape: "ball", radius: 0.34 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.rockTallA}
         instances={foliage.rocksTall}
         tint="#677c77"
         castShadow={false}
+        collider={{ shape: "cylinder", radius: 0.28, halfHeight: 0.55 }}
       />
+      {/* Walkable soft undergrowth, wildflowers, mushrooms & flat stepping pavers */}
       <InstancedGLTF
         url={MODEL_PATHS.nature.bushDetailed}
         instances={foliage.bushes}
@@ -1088,6 +1405,7 @@ export function VerdantHollowRegion() {
         url={MODEL_PATHS.nature.stumpOld}
         instances={foliage.stumps}
         castShadow={false}
+        collider={{ shape: "cylinder", radius: 0.24, halfHeight: 0.24 }}
       />
       <InstancedGLTF
         url={MODEL_PATHS.nature.rockSmallFlat}

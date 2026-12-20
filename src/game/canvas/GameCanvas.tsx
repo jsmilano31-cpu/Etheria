@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { ThirdPersonCamera } from "@/game/camera/ThirdPersonCamera";
 import { PlayerController } from "@/game/character/PlayerController";
 import { getRegionManifest } from "@/game/data/regions/manifests";
+import { VERDANT_LIGHTING_MOODS } from "@/game/environment/lightingMoods";
 import { NexusRegion } from "@/game/regions/NexusRegion";
 import { VerdantHollowRegion } from "@/game/regions/VerdantHollowRegion";
 import { RuntimeCoordinator } from "@/game/runtime/RuntimeCoordinator";
@@ -22,9 +23,14 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
   const currentRegionId = usePlayerStore((state) => state.currentRegionId);
   const activeSpawn = usePlayerStore((state) => state.activeSpawn);
   const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const lightingMood = useGameUIStore((state) => state.settings.lightingMood);
   const isRegionTransitioning = useGameUIStore((state) => state.isRegionTransitioning);
 
   const manifest = getRegionManifest(currentRegionId);
+  const activeFogColor =
+    currentRegionId === "region.verdant_hollow"
+      ? VERDANT_LIGHTING_MOODS[lightingMood].fogColor
+      : manifest.environment.fogColor;
 
   const dpr: [number, number] =
     qualityPreset === "low" ? [0.75, 1] : qualityPreset === "medium" ? [1, 1.25] : [1, 1.75];
@@ -59,11 +65,8 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
           toneMappingExposure: 1.08,
         }}
       >
-        <color attach="background" args={[manifest.environment.background]} />
-        <fog
-          attach="fog"
-          args={[manifest.environment.fogColor, manifest.environment.fogNear, fogFar]}
-        />
+        <color attach="background" args={[activeFogColor]} />
+        <fog attach="fog" args={[activeFogColor, manifest.environment.fogNear, fogFar]} />
 
         <Suspense fallback={null}>
           {/* Keying Physics on currentRegionId guarantees clean Rapier world teardown on region switch */}

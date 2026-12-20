@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { audioManager } from "@/game/audio/AudioManager";
+import { LIGHTING_MOOD_LIST } from "@/game/environment/lightingMoods";
 import { useGameUIStore } from "@/stores/game-ui.store";
 import type { QualityPreset } from "@/types/game";
 
@@ -76,6 +77,51 @@ export function SettingsPanel() {
                 </span>
                 <span className="mt-2 block text-xs leading-relaxed text-[#9eb0a7]">
                   {option.detail}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Forest Lighting Mood */}
+      <section
+        aria-labelledby="mood-heading"
+        className="space-y-4 border-t border-[#eef2ea]/10 pt-6"
+      >
+        <div>
+          <h2
+            id="mood-heading"
+            className="font-[family-name:var(--font-display)] text-sm tracking-[0.24em] text-[#eef2ea] uppercase"
+          >
+            Verdant Hollow Atmosphere
+          </h2>
+          <p className="mt-1 text-xs text-[#7d9288]">
+            Choose the lighting mood for exploring Verdant Hollow.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Lighting mood">
+          {LIGHTING_MOOD_LIST.map((mood) => {
+            const active = settings.lightingMood === mood.id;
+            return (
+              <button
+                key={mood.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => updateSettings({ lightingMood: mood.id })}
+                className={`cursor-pointer border px-4 py-3.5 text-left transition ${
+                  active
+                    ? "border-[#62f2c3] bg-[#4b947a]/20 text-[#eef2ea]"
+                    : "border-[#eef2ea]/12 bg-[#0b1512]/60 text-[#9eb0a7] hover:border-[#eef2ea]/30"
+                }`}
+              >
+                <span className="block font-[family-name:var(--font-display)] text-xs tracking-[0.2em] uppercase">
+                  {mood.label}
+                </span>
+                <span className="mt-1.5 block text-xs leading-relaxed text-[#9eb0a7]">
+                  {mood.description}
                 </span>
               </button>
             );
