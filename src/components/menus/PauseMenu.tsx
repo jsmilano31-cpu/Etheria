@@ -17,6 +17,7 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
   const activeModal = useGameUIStore((state) => state.activeModal);
   const setActiveModal = useGameUIStore((state) => state.setActiveModal);
   const closeModal = useGameUIStore((state) => state.closeModal);
+  const startIntroCinematic = useGameUIStore((state) => state.startIntroCinematic);
   const currentRegionId = usePlayerStore((state) => state.currentRegionId);
   const saveStatus = useSaveStore((state) => state.status);
 
@@ -36,7 +37,7 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
         role="dialog"
         aria-modal="true"
         aria-label="In-Game Settings"
-        className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/82 p-4 backdrop-blur-md"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/88 p-4"
       >
         <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto border border-[#d6b779]/30 bg-[#0b1613]/95 p-7 sm:p-9">
           <div className="mb-6 flex items-center justify-between border-b border-[#eef2ea]/10 pb-4">
@@ -65,7 +66,7 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Pause Menu"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/78 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/86 p-4"
     >
       <section className="w-full max-w-md border border-[#d6b779]/30 bg-[#0b1613]/95 px-8 py-9 text-center shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
         <p className="font-[family-name:var(--font-display)] text-[11px] tracking-[0.36em] text-[#d6b779] uppercase">
@@ -92,7 +93,15 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
             {saveStatus === "saving" ? "Saving..." : "Save Progress"}
           </button>
 
-          {currentRegionId !== "region.nexus" ? (
+          {currentRegionId === "region.nexus" ? (
+            <button
+              type="button"
+              onClick={() => startIntroCinematic()}
+              className="cursor-pointer border border-[#d6b779]/35 bg-[#d6b779]/8 py-3 text-xs tracking-[0.22em] text-[#e8d4a0] uppercase transition hover:border-[#d6b779] hover:bg-[#d6b779]/18"
+            >
+              Replay Arrival Cinematic
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => onRequestRegionChange("region.nexus", true)}
@@ -100,7 +109,7 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
             >
               Return to The Nexus
             </button>
-          ) : null}
+          )}
 
           <button
             type="button"

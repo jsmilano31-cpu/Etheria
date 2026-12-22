@@ -72,7 +72,9 @@ export function PlayerController({ regionId, spawn }: PlayerControllerProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isEditableElement(e.target)) return;
       const ui = useGameUIStore.getState();
-      if (ui.activeModal !== "none" || ui.isRegionTransitioning) return;
+      if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
+        return;
+      }
 
       const code = e.code;
       keysRef.current.add(code);
@@ -109,7 +111,8 @@ export function PlayerController({ regionId, spawn }: PlayerControllerProps) {
     const dt = Math.min(delta, 0.05);
     const now = state.clock.elapsedTime;
     const ui = useGameUIStore.getState();
-    const inputLocked = ui.activeModal !== "none" || ui.isRegionTransitioning;
+    const inputLocked =
+      ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none";
 
     if (inputLocked) {
       keysRef.current.clear();

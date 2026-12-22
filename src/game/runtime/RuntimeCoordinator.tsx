@@ -213,7 +213,7 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
             subtitle: "Return through The Rootbound Gate to witness The World Tree",
             discoveredAt: nowIso,
           });
-          ui.openInspectOverlay({
+          const shrineOverlay = {
             eyebrow: "Shrine Awakened",
             title: "The Channel Remembers",
             badge: "World Tree Resonance Restored",
@@ -221,7 +221,13 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
               "You raise the Verdant Sigil above the altar. Emerald and gold fire races through the carved channels, sending a harmonic beacon high above the forest canopy.",
               "Beside the shrine, the towering Root Guardian stirs with gentle light—while far to the north, The Rootbound Gate hums with renewed connection to The Nexus.",
             ],
-          });
+          };
+
+          if (ui.reducedMotion) {
+            ui.openInspectOverlay(shrineOverlay);
+          } else {
+            ui.startShrineCinematic(shrineOverlay);
+          }
           saveService.scheduleSave(
             player.toSaveData({
               position: [playerRuntimeRef.x, playerRuntimeRef.y + 1, playerRuntimeRef.z],
@@ -514,7 +520,9 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
         return;
 
       const ui = useGameUIStore.getState();
-      if (ui.activeModal !== "none" || ui.isRegionTransitioning) return;
+      if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
+        return;
+      }
       if (!ui.activePrompt) return;
 
       executeInteraction(ui.activePrompt);
@@ -556,7 +564,7 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
     pollAccumRef.current = 0;
 
     const ui = useGameUIStore.getState();
-    if (ui.activeModal !== "none" || ui.isRegionTransitioning) {
+    if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
       if (ui.activePrompt) ui.setActivePrompt(null);
       return;
     }

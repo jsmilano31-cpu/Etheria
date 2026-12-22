@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { GameHud } from "@/components/hud/GameHud";
 import { JournalModal } from "@/components/journal/JournalModal";
 import { RegionMapModal } from "@/components/map/RegionMapModal";
+import { CinematicOverlay } from "@/components/menus/CinematicOverlay";
 import { InspectOverlay } from "@/components/menus/InspectOverlay";
 import { PauseMenu } from "@/components/menus/PauseMenu";
 import { TravelersRestModal } from "@/components/menus/TravelersRestModal";
@@ -87,7 +88,13 @@ export default function PlayShell() {
         if (!active) return;
         setLoadingProgress(100, `${manifest.name} ready.`);
         setShellPhase("ready", `${manifest.name} ready.`);
-        useGameUIStore.getState().showAudioCaption(manifest.audio.ambientLabel);
+        const uiState = useGameUIStore.getState();
+        uiState.showAudioCaption(manifest.audio.ambientLabel);
+        if (mode === "new" && regionId === "region.nexus") {
+          uiState.startIntroCinematic();
+        } else {
+          uiState.showRegionBanner("Returning to", manifest.name, manifest.subtitle);
+        }
       }, 280);
     }
 
@@ -125,7 +132,7 @@ export default function PlayShell() {
       }
 
       const ui = useGameUIStore.getState();
-      if (ui.isRegionTransitioning) return;
+      if (ui.isRegionTransitioning || ui.activeCinematic !== "none") return;
 
       if (e.code === "KeyJ") {
         e.preventDefault();
@@ -194,7 +201,9 @@ export default function PlayShell() {
         window.setTimeout(() => {
           setLoadingProgress(100, `${targetManifest.name} ready.`);
           setRegionTransition(false, null);
-          useGameUIStore.getState().showAudioCaption(targetManifest.audio.ambientLabel);
+          const uiState = useGameUIStore.getState();
+          uiState.showAudioCaption(targetManifest.audio.ambientLabel);
+          uiState.showRegionBanner("Entering", targetManifest.name, targetManifest.subtitle);
         }, 420);
       }, 420);
     },
@@ -242,6 +251,7 @@ export default function PlayShell() {
     <div className="relative h-screen w-screen overflow-hidden bg-[#060b0a] select-none">
       <GameCanvas onRequestRegionChange={handleRegionChange} />
       <GameHud />
+      <CinematicOverlay />
       <JournalModal />
       <RegionMapModal />
       <InspectOverlay />

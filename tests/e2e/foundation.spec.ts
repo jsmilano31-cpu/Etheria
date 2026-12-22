@@ -4,7 +4,7 @@ test.describe("ETHERIA MVP Full Journey", () => {
   test("completes Nexus -> Verdant Hollow -> Verdant Sigil -> Shrine -> Journal -> Map -> Nexus -> Continue persistence flow without errors", async ({
     page,
   }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -22,13 +22,35 @@ test.describe("ETHERIA MVP Full Journey", () => {
     await expect(page.getByRole("heading", { name: "ETHERIA" })).toBeVisible();
     await expect(page.getByText("A world worth getting lost in.")).toBeVisible();
 
-    // 2. Start New Journey -> spawns in The Nexus
+    // 2. Start New Journey -> launches live 3D Arrival Cinematic ("Welcome to Etheria") in The Nexus
     await page.getByRole("link", { name: "New Journey" }).click();
     await expect(page).toHaveURL(/\/play\?mode=new/);
 
-    // Wait for 3D canvas and Nexus HUD
+    // Wait for 3D canvas & Arrival Cinematic overlay, then skip cleanly into Nexus gameplay
     await expect(page.locator("canvas")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("The Nexus", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole("region", { name: "Arrival Cinematic: Welcome to Etheria" }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /Skip Intro/i })).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(
+      page.getByRole("region", { name: "Arrival Cinematic: Welcome to Etheria" }),
+    ).not.toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("The Nexus", { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // Verify Pause Menu offers "Replay Arrival Cinematic" in The Nexus and skips cleanly
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Pause Menu" })).toBeVisible();
+    await page.getByRole("button", { name: "Replay Arrival Cinematic" }).click();
+    await expect(
+      page.getByRole("region", { name: "Arrival Cinematic: Welcome to Etheria" }),
+    ).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("region", { name: "Arrival Cinematic: Welcome to Etheria" }),
+    ).not.toBeVisible({ timeout: 10_000 });
 
     // Verify debug runtime hook mounted & sample Nexus rendering metrics
     await page.waitForFunction(
@@ -118,8 +140,8 @@ test.describe("ETHERIA MVP Full Journey", () => {
     await expect(page.getByText(/Enter Verdant Hollow Portal/i)).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press("KeyE");
 
-    // Confirm Verdant Hollow loaded independently and loading transition cleared
-    await expect(page.getByText("Verdant Hollow", { exact: true })).toBeVisible({
+    // Confirm Verdant Hollow loaded independently, arrival banner appeared, and loading transition cleared
+    await expect(page.getByText("Verdant Hollow", { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByText("Arrival Glade", { exact: true }).first()).toBeVisible({
@@ -193,7 +215,7 @@ test.describe("ETHERIA MVP Full Journey", () => {
     });
     await page.getByRole("button", { name: /Continue/i }).click();
 
-    // 7. Awaken Whispering Shrine with the Verdant Sigil
+    // 7. Awaken Whispering Shrine with the Verdant Sigil -> triggers brief Shrine Awakening highlight -> "The Channel Remembers"
     await page.evaluate(() => {
       (
         window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
@@ -203,8 +225,12 @@ test.describe("ETHERIA MVP Full Journey", () => {
       timeout: 10_000,
     });
     await page.keyboard.press("KeyE");
-    await expect(page.getByRole("dialog", { name: "The Channel Remembers" })).toBeVisible({
+    await expect(page.getByRole("region", { name: "Shrine Awakening" })).toBeVisible({
       timeout: 10_000,
+    });
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("dialog", { name: "The Channel Remembers" })).toBeVisible({
+      timeout: 15_000,
     });
     await page.getByRole("button", { name: /Continue/i }).click();
 
@@ -229,7 +255,9 @@ test.describe("ETHERIA MVP Full Journey", () => {
       timeout: 10_000,
     });
     await page.keyboard.press("KeyE");
-    await expect(page.getByText("The Nexus", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("The Nexus", { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByText(/Passing through the threshold/i)).not.toBeVisible({
       timeout: 15_000,
     });
@@ -241,12 +269,17 @@ test.describe("ETHERIA MVP Full Journey", () => {
     );
     console.log("[PERF] Nexus after return metrics:", JSON.stringify(returnNexusMetrics));
 
-    // 10. Reload back to Title Screen and verify Continue button & persisted progress
+    // 10. Reload back to Title Screen and verify Continue button & persisted progress (Continue bypasses New Journey intro!)
     await page.goto("/");
     const continueBtn = page.getByRole("link", { name: "Continue" });
     await expect(continueBtn).toBeVisible({ timeout: 10_000 });
     await continueBtn.click();
-    await expect(page.getByText("The Nexus", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("The Nexus", { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      page.getByRole("region", { name: "Arrival Cinematic: Welcome to Etheria" }),
+    ).not.toBeVisible();
 
     // Confirm Verdant Sigil persisted after reload
     await page.keyboard.press("KeyJ");

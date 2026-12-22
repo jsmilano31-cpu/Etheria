@@ -38,12 +38,28 @@ export interface AudioCaption {
   text: string;
 }
 
+export type ActiveCinematic = "none" | "intro" | "shrine_awakening";
+
+export interface RegionBannerPayload {
+  id: number;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+}
+
 export interface GameUIState {
   shellPhase: ShellLifecyclePhase;
   statusMessage: string;
   loadingProgress: number;
   isRegionTransitioning: boolean;
   transitionTargetName: string | null;
+
+  // Cinematics & Region Arrival Banners
+  activeCinematic: ActiveCinematic;
+  cinematicNonce: number;
+  cinematicStartedAt: number;
+  pendingInspectAfterCinematic: InspectOverlayPayload | null;
+  regionBanner: RegionBannerPayload | null;
 
   // Overlays & modals
   activeModal: ActiveModal;
@@ -72,6 +88,11 @@ export interface GameUIState {
     targetName?: string | null,
     statusMessage?: string,
   ) => void;
+  startIntroCinematic: () => void;
+  startShrineCinematic: (followUpInspect?: InspectOverlayPayload | null) => void;
+  finishCinematic: () => void;
+  showRegionBanner: (eyebrow: string, title: string, subtitle: string) => void;
+  clearRegionBanner: (id?: number) => void;
   setActiveModal: (modal: ActiveModal) => void;
   openJournal: (section?: JournalSection, selectedId?: string | null) => void;
   setJournalSection: (section: JournalSection) => void;
@@ -92,6 +113,7 @@ export interface GameUIState {
 }
 
 let captionCounter = 1;
+let bannerCounter = 1;
 
 const initialShellFields = {
   shellPhase: "booting" as ShellLifecyclePhase,
@@ -99,6 +121,11 @@ const initialShellFields = {
   loadingProgress: 0,
   isRegionTransitioning: false,
   transitionTargetName: null as string | null,
+  activeCinematic: "none" as ActiveCinematic,
+  cinematicNonce: 0,
+  cinematicStartedAt: 0,
+  pendingInspectAfterCinematic: null as InspectOverlayPayload | null,
+  regionBanner: null as RegionBannerPayload | null,
   activeModal: "none" as ActiveModal,
   journalSection: "atlas" as JournalSection,
   journalSelectedId: null as string | null,
@@ -136,7 +163,67 @@ export const useGameUIStore = create<GameUIState>((set) => ({
       statusMessage: statusMessage ?? state.statusMessage,
       activePrompt: active ? null : state.activePrompt,
       activeModal: active ? "none" : state.activeModal,
+      activeCinematic: active ? "none" : state.activeCinematic,
+      pendingInspectAfterCinematic: active ? null : state.pendingInspectAfterCinematic,
     })),
+
+  startIntroCinematic: () =>
+    set((state) => ({
+      activeCinematic: "intro",
+      cinematicNonce: state.cinematicNonce + 1,
+      cinematicStartedAt: typeof performance !== "undefined" ? performance.now() : Date.now(),
+      pendingInspectAfterCinematic: null,
+      activeModal: "none",
+      inspectOverlay: null,
+      activePrompt: null,
+      regionBanner: null,
+    })),
+
+  startShrineCinematic: (followUpInspect = null) =>
+    set((state) => ({
+      activeCinematic: "shrine_awakening",
+      cinematicNonce: state.cinematicNonce + 1,
+      cinematicStartedAt: typeof performance !== "undefined" ? performance.now() : Date.now(),
+      pendingInspectAfterCinematic: followUpInspect,
+      activeModal: "none",
+      inspectOverlay: null,
+      activePrompt: null,
+    })),
+
+  finishCinematic: () =>
+    set((state) => {
+      const queued = state.pendingInspectAfterCinematic;
+      if (queued) {
+        return {
+          activeCinematic: "none",
+          pendingInspectAfterCinematic: null,
+          activeModal: "inspect",
+          inspectOverlay: queued,
+        };
+      }
+      return {
+        activeCinematic: "none",
+        pendingInspectAfterCinematic: null,
+      };
+    }),
+
+  showRegionBanner: (eyebrow, title, subtitle) => {
+    bannerCounter += 1;
+    set({
+      regionBanner: {
+        id: bannerCounter,
+        eyebrow,
+        title,
+        subtitle,
+      },
+    });
+  },
+
+  clearRegionBanner: (id) =>
+    set((state) => {
+      if (id !== undefined && state.regionBanner?.id !== id) return state;
+      return { regionBanner: null };
+    }),
 
   setActiveModal: (activeModal) =>
     set((state) => ({

@@ -1,12 +1,43 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import * as THREE from "three";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
 import { SkyDome } from "@/game/environment/SkyAtmosphere";
 import { WorldTreeSilhouette } from "@/game/environment/WorldTreeMonument";
 import { detectWebGLSupport } from "@/lib/webgl";
+
+function TitleCameraGlide({ reducedMotion }: { reducedMotion: boolean }) {
+  const { camera } = useThree();
+  const startWallRef = useRef<number | null>(null);
+  const lookTargetRef = useRef(new THREE.Vector3(0, 1.35, 0));
+
+  useFrame((state) => {
+    if (reducedMotion) {
+      camera.position.set(0, 3.8, 15.5);
+      camera.lookAt(lookTargetRef.current);
+      return;
+    }
+
+    if (startWallRef.current === null) {
+      startWallRef.current = performance.now();
+    }
+    const elapsed = (performance.now() - startWallRef.current) / 1000;
+    const raw = Math.min(1, elapsed / 2.6);
+    const ease = 1 - Math.pow(1 - raw, 3);
+    const t = state.clock.elapsedTime;
+
+    const baseX = Math.sin(t * 0.18) * 0.65 * ease;
+    const baseY = THREE.MathUtils.lerp(8.6, 3.8, ease) + Math.sin(t * 0.35) * 0.16 * ease;
+    const baseZ = THREE.MathUtils.lerp(22.5, 15.5, ease);
+
+    camera.position.set(baseX, baseY, baseZ);
+    camera.lookAt(lookTargetRef.current);
+  });
+
+  return null;
+}
 
 function VistaScene() {
   const islandRef = useRef<THREE.Group>(null);
@@ -34,6 +65,7 @@ function VistaScene() {
 
   return (
     <>
+      <TitleCameraGlide reducedMotion={reducedMotion} />
       <SkyDome
         topColor="#050b12"
         midColor="#0d2329"

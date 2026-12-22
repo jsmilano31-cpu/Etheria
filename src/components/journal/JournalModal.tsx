@@ -89,7 +89,7 @@ export function JournalModal() {
       role="dialog"
       aria-modal="true"
       aria-label="Explorer's Journal"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/82 p-4 backdrop-blur-md sm:p-8"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/88 p-4 sm:p-8"
     >
       <div className="flex h-[84vh] w-full max-w-5xl flex-col overflow-hidden border border-[#d6b779]/30 bg-[#0b1512]/95 shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
         {/* Archive Header */}

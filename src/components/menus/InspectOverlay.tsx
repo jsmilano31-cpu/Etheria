@@ -27,7 +27,7 @@ export function InspectOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label={payload.title}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/84 p-4"
     >
       <article className="w-full max-w-xl border border-[#d6b779]/35 bg-[#0b1613]/95 px-7 py-8 shadow-[0_20px_70px_rgba(0,0,0,0.7)] sm:px-10">
         <p className="font-[family-name:var(--font-display)] text-[11px] tracking-[0.34em] text-[#d6b779] uppercase">

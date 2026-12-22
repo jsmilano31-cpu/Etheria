@@ -26,16 +26,27 @@ export function TitleExperience() {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    let ctx: gsap.Context | null = null;
     if (contentRef.current && !prefersReducedMotion) {
-      gsap.fromTo(
-        contentRef.current,
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 1.05, ease: "power2.out" },
-      );
+      ctx = gsap.context(() => {
+        gsap.fromTo(
+          ".etheria-title-stagger",
+          { opacity: 0, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.95,
+            stagger: 0.16,
+            ease: "power2.out",
+            delay: 0.15,
+          },
+        );
+      }, contentRef);
     }
 
     return () => {
       active = false;
+      ctx?.revert();
     };
   }, []);
 
@@ -67,7 +78,7 @@ export function TitleExperience() {
         <svg
           aria-hidden="true"
           viewBox="0 0 80 80"
-          className="mb-7 h-14 w-14 text-[#d6b779]/85"
+          className="etheria-title-stagger mb-7 h-14 w-14 text-[#d6b779]/85"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.1"
@@ -78,15 +89,15 @@ export function TitleExperience() {
           <circle cx="40" cy="40" r="3.5" fill="currentColor" />
         </svg>
 
-        <h1 className="font-[family-name:var(--font-display)] text-5xl font-normal tracking-[0.42em] text-[#eef2ea] uppercase drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-7xl">
+        <h1 className="etheria-title-stagger font-[family-name:var(--font-display)] text-5xl font-normal tracking-[0.42em] text-[#eef2ea] uppercase drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] sm:text-7xl">
           ETHERIA
         </h1>
 
-        <p className="mt-5 font-[family-name:var(--font-serif)] text-2xl italic tracking-wide text-[#c3d2ca] sm:text-3xl">
+        <p className="etheria-title-stagger mt-5 font-[family-name:var(--font-serif)] text-2xl italic tracking-wide text-[#c3d2ca] sm:text-3xl">
           A world worth getting lost in.
         </p>
 
-        <div className="mt-11 flex flex-wrap items-center justify-center gap-4">
+        <div className="etheria-title-stagger mt-11 flex flex-wrap items-center justify-center gap-4">
           {hasSave ? (
             <Link
               href="/play?mode=continue"

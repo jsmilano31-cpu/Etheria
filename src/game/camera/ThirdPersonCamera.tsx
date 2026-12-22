@@ -4,6 +4,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRapier } from "@react-three/rapier";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import {
+  INTRO_REDUCED_DURATION,
+  INTRO_TOTAL_DURATION,
+  sampleIntroCameraPose,
+  sampleShrineCinematicPose,
+  SHRINE_CINEMATIC_DURATION,
+} from "@/game/camera/introCinematic";
 import { getTerrainHeight } from "@/game/environment/terrain";
 import { playerRuntimeRef } from "@/game/runtime/runtimeRefs";
 import { useGameUIStore } from "@/stores/game-ui.store";
@@ -27,6 +34,24 @@ export function ThirdPersonCamera({ regionId }: ThirdPersonCameraProps) {
   const smoothedLookAtRef = useRef(new THREE.Vector3(0, 1.5, 16));
   const smoothedCamPosRef = useRef(new THREE.Vector3(0, 4.5, 22));
   const isDraggingRef = useRef(false);
+  const lastSeenCinematicNonceRef = useRef(0);
+  const cinematicElapsedRef = useRef(0);
+
+  const activeCinematic = useGameUIStore((state) => state.activeCinematic);
+  const cinematicNonce = useGameUIStore((state) => state.cinematicNonce);
+
+  // Release pointer lock & align camera angles whenever a cinematic starts or replays
+  useEffect(() => {
+    if (activeCinematic !== "none") {
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+      if (activeCinematic === "intro") {
+        playerRuntimeRef.cameraYaw = 0;
+        playerRuntimeRef.cameraPitch = 0.34;
+      }
+    }
+  }, [activeCinematic, cinematicNonce]);
 
   // Sync camera distance when changed in Settings
   const settingsCameraDistance = useGameUIStore((state) => state.settings.cameraDistance);
@@ -52,7 +77,9 @@ export function ThirdPersonCamera({ regionId }: ThirdPersonCameraProps) {
 
     const onPointerDown = (e: PointerEvent) => {
       const ui = useGameUIStore.getState();
-      if (ui.activeModal !== "none" || ui.isRegionTransitioning) return;
+      if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
+        return;
+      }
       isDraggingRef.current = true;
 
       // Request pointer lock on primary click inside the game canvas for seamless camera look
@@ -71,7 +98,9 @@ export function ThirdPersonCamera({ regionId }: ThirdPersonCameraProps) {
 
     const onPointerMove = (e: PointerEvent) => {
       const ui = useGameUIStore.getState();
-      if (ui.activeModal !== "none" || ui.isRegionTransitioning) return;
+      if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
+        return;
+      }
 
       const isLocked = document.pointerLockElement === domElement;
       if (!isLocked && !isDraggingRef.current) return;
@@ -87,7 +116,9 @@ export function ThirdPersonCamera({ regionId }: ThirdPersonCameraProps) {
 
     const onWheel = (e: WheelEvent) => {
       const ui = useGameUIStore.getState();
-      if (ui.activeModal !== "none" || ui.isRegionTransitioning) return;
+      if (ui.activeModal !== "none" || ui.isRegionTransitioning || ui.activeCinematic !== "none") {
+        return;
+      }
       targetDistanceRef.current = THREE.MathUtils.clamp(
         targetDistanceRef.current + Math.sign(e.deltaY) * 0.55,
         MIN_DISTANCE,
@@ -128,7 +159,62 @@ export function ThirdPersonCamera({ regionId }: ThirdPersonCameraProps) {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const reducedMotion = useGameUIStore.getState().settings.reducedMotion;
+    const ui = useGameUIStore.getState();
+    const reducedMotion = ui.settings.reducedMotion;
+
+    // ======================== REAL-TIME 3D CINEMATIC CAMERA ========================
+    if (ui.activeCinematic !== "none") {
+      if (lastSeenCinematicNonceRef.current !== ui.cinematicNonce) {
+        lastSeenCinematicNonceRef.current = ui.cinematicNonce;
+        cinematicElapsedRef.current = 0;
+      }
+      // Cap per-frame advance so GPU/shader hitches never skip past the opening beats
+      cinematicElapsedRef.current += Math.min(delta, 0.1);
+      const elapsed = cinematicElapsedRef.current;
+
+      if (ui.activeCinematic === "intro" && regionId === "region.nexus") {
+        const duration = reducedMotion ? INTRO_REDUCED_DURATION : INTRO_TOTAL_DURATION;
+        const playerPos: [number, number, number] = [
+          playerRuntimeRef.x,
+          playerRuntimeRef.y,
+          playerRuntimeRef.z,
+        ];
+        const pose = sampleIntroCameraPose(
+          reducedMotion ? INTRO_TOTAL_DURATION : elapsed,
+          playerPos,
+          targetDistanceRef.current,
+        );
+
+        smoothedCamPosRef.current.set(pose.position[0], pose.position[1], pose.position[2]);
+        smoothedLookAtRef.current.set(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
+        camera.position.copy(smoothedCamPosRef.current);
+        camera.lookAt(smoothedLookAtRef.current);
+
+        if (elapsed >= duration) {
+          ui.finishCinematic();
+        }
+        return;
+      }
+
+      if (ui.activeCinematic === "shrine_awakening" && regionId === "region.verdant_hollow") {
+        const shrineBaseY = getTerrainHeight("region.verdant_hollow", 0, -18);
+        const pose = sampleShrineCinematicPose(elapsed, shrineBaseY, [
+          playerRuntimeRef.x,
+          playerRuntimeRef.y,
+          playerRuntimeRef.z,
+        ]);
+
+        smoothedCamPosRef.current.set(pose.position[0], pose.position[1], pose.position[2]);
+        smoothedLookAtRef.current.set(pose.lookAt[0], pose.lookAt[1], pose.lookAt[2]);
+        camera.position.copy(smoothedCamPosRef.current);
+        camera.lookAt(smoothedLookAtRef.current);
+
+        if (elapsed >= SHRINE_CINEMATIC_DURATION) {
+          ui.finishCinematic();
+        }
+        return;
+      }
+    }
 
     pivotPos.current.set(playerRuntimeRef.x, playerRuntimeRef.y + 1.48, playerRuntimeRef.z);
 
