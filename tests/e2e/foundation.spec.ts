@@ -299,6 +299,15 @@ test.describe("ETHERIA MVP Full Journey", () => {
     expect(glbRes.headers()["cache-control"]).toContain("immutable");
     expect(glbRes.headers()["x-content-type-options"]).toBe("nosniff");
 
+    const heroIslandRes = await request.head("/assets/models/islands/floating-island-hero.glb");
+    expect(heroIslandRes.status()).toBe(200);
+    const spireIslandRes = await request.head("/assets/models/islands/floating-island-spire.glb");
+    expect(spireIslandRes.status()).toBe(200);
+
+    await page.goto("/credits");
+    await expect(page.getByText("Corey Daniels")).toBeVisible();
+    await expect(page.getByText("J-Toastie")).toBeVisible();
+
     await page.goto("/settings");
     const highPreset = page.getByRole("radio", { name: /High/i });
     await highPreset.click();

@@ -1,6 +1,6 @@
 # ETHERIA — External Asset Credits & Licensing
 
-All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.38 MB total across 92 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** licenses.
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.43 MB total across 94 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
 
 No Blender installation is required to build, run, or extend this project.
 
@@ -59,6 +59,30 @@ No Blender installation is required to build, run, or extend this project.
   - `gate.glb`, `tower-square-arch.glb`, `tower-hexagon-base.glb`, `tower-hexagon-mid.glb`, `tower-hexagon-roof.glb`, `stairs-stone.glb`, `bridge-straight.glb`, `wall-half.glb`, plus `Textures/colormap.png`
 - **Where Used in ETHERIA:** The Rootbound Gate, The Nexus Portal Grounds archways, Whispering Shrine stone steps, and Nexus causeway.
 - **Modifications:** Runtime material harmonization and glowing portal shaders mounted inside archways.
+
+### 6. Poly Pizza — Floating Island by Corey Daniels
+
+- **Asset Creator:** Corey Daniels
+- **Original Source Page:** https://poly.pizza/m/1tmAsnTMZnw
+- **Download URL:** https://static.poly.pizza/4989ad7f-6f3c-4155-98d9-dcc2efb5dd3f.glb
+- **License:** Creative Commons Attribution 3.0 (CC-BY 3.0 — https://creativecommons.org/licenses/by/3.0/)
+- **Attribution Requirement:** Credit Corey Daniels via Poly Pizza (fulfilled in this file and on `/credits`).
+- **Integrated File (`public/assets/models/islands/`):**
+  - `floating-island-hero.glb` (37.4 KB)
+- **Where Used in ETHERIA:** Title Screen floating World Tree sanctuary diorama (`src/components/shell/TitleVistaCanvas.tsx`).
+- **Modifications:** Runtime Three.js flat-shaded color harmonization (emerald moss top + weathered twilight slate cliffs) without modifying source binary geometry.
+
+### 7. Poly Pizza — Floating Island by J-Toastie
+
+- **Asset Creator:** J-Toastie
+- **Original Source Page:** https://poly.pizza/m/HnfcEtSmUC
+- **Download URL:** https://static.poly.pizza/fe8dcb68-a1c1-4465-8fa2-52bc8c1d6f53.glb
+- **License:** Creative Commons Attribution 3.0 (CC-BY 3.0 — https://creativecommons.org/licenses/by/3.0/)
+- **Attribution Requirement:** Credit J-Toastie via Poly Pizza (fulfilled in this file and on `/credits`).
+- **Integrated File (`public/assets/models/islands/`):**
+  - `floating-island-spire.glb` (12.6 KB)
+- **Where Used in ETHERIA:** Title Screen orbiting satellite islets (`TitleVistaCanvas.tsx`) and The Nexus distant floating archipelago (`src/game/regions/NexusRegion.tsx`).
+- **Modifications:** Runtime Three.js flat-shaded palette harmonization (deep moss cap + twilight slate rock spire) without modifying source binary geometry.
 
 ---
 

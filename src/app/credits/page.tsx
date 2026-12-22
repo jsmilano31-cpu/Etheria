@@ -32,6 +32,38 @@ export default function CreditsPage() {
 
       <div className="border-t border-[#eef2ea]/10 pt-6">
         <h2 className="font-[family-name:var(--font-display)] text-xs tracking-[0.26em] text-[#eef2ea] uppercase">
+          External 3D Assets (CC-BY 3.0 Attribution)
+        </h2>
+        <ul className="mt-3 space-y-2 text-sm text-[#b4c4bc]">
+          <li>
+            <strong>Floating Island</strong> by <strong>Corey Daniels</strong> via{" "}
+            <a
+              href="https://poly.pizza/m/1tmAsnTMZnw"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#d6b779] underline decoration-[#d6b779]/40 underline-offset-4 hover:text-[#eef2ea]"
+            >
+              Poly Pizza
+            </a>{" "}
+            (CC-BY 3.0).
+          </li>
+          <li>
+            <strong>Floating Island</strong> by <strong>J-Toastie</strong> via{" "}
+            <a
+              href="https://poly.pizza/m/HnfcEtSmUC"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#d6b779] underline decoration-[#d6b779]/40 underline-offset-4 hover:text-[#eef2ea]"
+            >
+              Poly Pizza
+            </a>{" "}
+            (CC-BY 3.0).
+          </li>
+        </ul>
+      </div>
+
+      <div className="border-t border-[#eef2ea]/10 pt-6">
+        <h2 className="font-[family-name:var(--font-display)] text-xs tracking-[0.26em] text-[#eef2ea] uppercase">
           Core Technologies
         </h2>
         <p className="mt-3">

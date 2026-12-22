@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { MODEL_PATHS } from "@/game/assets/assetCatalog";
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
+import { FloatingIslandMesh } from "@/game/environment/FloatingIslandMesh";
 import { SoaringBirds, SwayingBanner } from "@/game/environment/LivingWorldEffects";
 import { PortalVortex } from "@/game/environment/PortalVortex";
 import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyAtmosphere";
@@ -114,19 +115,19 @@ function DistantFloatingArchipelago() {
   return (
     <group ref={groupRef}>
       {islands.map((isl, idx) => (
-        <group key={`archipelago-${idx}`} position={isl.pos}>
-          {/* Rocky tapered floating base */}
-          <mesh position={[0, -isl.depth * 0.5, 0]} rotation={[Math.PI, 0, 0]}>
-            <coneGeometry args={[isl.radius, isl.depth, 7]} />
-            <meshStandardMaterial color="#182a2e" roughness={0.95} flatShading />
-          </mesh>
-          {/* Mossy cap */}
-          <mesh position={[0, 0.3, 0]}>
-            <cylinderGeometry args={[isl.radius * 0.96, isl.radius, 0.7, 7]} />
-            <meshStandardMaterial color="#25423d" roughness={0.9} flatShading />
-          </mesh>
+        <group key={`archipelago-${idx}`} position={isl.pos} rotation={[0, idx * 1.1, 0]}>
+          {/* Sourced sculpted floating spire island (J-Toastie, CC-BY 3.0) */}
+          <FloatingIslandMesh
+            variant="spire"
+            position={[0, -isl.depth * 0.45, 0]}
+            scale={[isl.radius, isl.depth * 0.55, isl.radius]}
+            grassColor="#264e44"
+            rockColor="#21363c"
+            rockEmissive="#0d2024"
+            rockEmissiveIntensity={0.22}
+          />
           {isl.hasSpire ? (
-            <group position={[0, 0.7, 0]}>
+            <group position={[0, isl.depth * 0.12, 0]}>
               <mesh position={[0, 2.8, 0]}>
                 <cylinderGeometry args={[0.35, 1.1, 5.6, 5]} />
                 <meshStandardMaterial color="#2c4447" roughness={0.9} flatShading />
@@ -136,7 +137,7 @@ function DistantFloatingArchipelago() {
                 <meshStandardMaterial
                   color={isl.accent ?? "#d6b779"}
                   emissive={isl.accent ?? "#d6b779"}
-                  emissiveIntensity={1.2}
+                  emissiveIntensity={1.25}
                   flatShading
                 />
               </mesh>

@@ -58,8 +58,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${cormorant.variable} ${inter.variable} dark`}>
-      <body className="min-h-screen overflow-x-hidden bg-[#060b0a] text-[#eef2ea] antialiased">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${cinzel.variable} ${cormorant.variable} ${inter.variable} dark`}
+    >
+      <body
+        suppressHydrationWarning
+        className="min-h-screen overflow-x-hidden bg-[#060b0a] text-[#eef2ea] antialiased"
+      >
         {children}
       </body>
     </html>

@@ -106,6 +106,10 @@ export const MODEL_PATHS = {
     bridgeStraight: "/assets/models/castle/bridge-straight.glb",
     wallHalf: "/assets/models/castle/wall-half.glb",
   },
+  islands: {
+    hero: "/assets/models/islands/floating-island-hero.glb",
+    spire: "/assets/models/islands/floating-island-spire.glb",
+  },
 } as const;
 
 export type AvatarKey = keyof typeof MODEL_PATHS.characters;
