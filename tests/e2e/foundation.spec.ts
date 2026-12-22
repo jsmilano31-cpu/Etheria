@@ -4,7 +4,7 @@ test.describe("ETHERIA MVP Full Journey", () => {
   test("completes Nexus -> Verdant Hollow -> Verdant Sigil -> Shrine -> Journal -> Map -> Nexus -> Continue persistence flow without errors", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -67,9 +67,35 @@ test.describe("ETHERIA MVP Full Journey", () => {
     expect(posAfterTreeBump.z).toBeLessThan(4.2);
     expect(distFromWorldTree).toBeGreaterThanOrEqual(2.1);
 
-    // 3. Test Journal overlay (all 5 tabs)
+    // 2c. Commune with the sculpted World Tree to unlock canonical memory ("Bark of the Living Conduit")
+    await expect(page.getByText(/Commune with The World Tree/i)).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("KeyE");
+    await expect(page.getByRole("dialog", { name: "Heart of The Nexus" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: /Continue/i }).click();
+
+    // 2d. Visit Traveler's Rest and switch traveler archetype to Archivist
+    await page.evaluate(() => {
+      (
+        window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
+      ).__ETHERIA_DEBUG__.teleport(14, 6.2);
+    });
+    await expect(page.getByText(/Rest at Traveler's Rest/i)).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("KeyE");
+    await expect(page.getByRole("dialog", { name: "Traveler's Rest" })).toBeVisible({
+      timeout: 10_000,
+    });
+    const archivistRadio = page.getByRole("radio", { name: /Archivist/i });
+    await archivistRadio.click();
+    await expect(archivistRadio).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: /Return to Nexus/i }).click();
+
+    // 3. Test Journal overlay (all 5 tabs including newly unlocked World Tree memory)
     await page.keyboard.press("KeyJ");
     await expect(page.getByRole("dialog", { name: "Explorer's Journal" })).toBeVisible();
+    await page.getByRole("button", { name: "Memories" }).click();
+    await expect(page.getByRole("heading", { name: "Bark of the Living Conduit" })).toBeVisible();
     await page.getByRole("button", { name: "Bestiary" }).click();
     await expect(page.getByRole("heading", { name: "Bestiary" })).toBeVisible();
     await page.getByRole("button", { name: "Mysteries" }).click();
@@ -133,6 +159,14 @@ test.describe("ETHERIA MVP Full Journey", () => {
     expect(posAfterMillBump.z).toBeLessThan(10.0);
     expect(posAfterMillBump.z).toBeGreaterThanOrEqual(7.8);
 
+    // 5b-ii. Inspect Abandoned Watermill to unlock "The Millwright's Turning Wheel" & clue node
+    await expect(page.getByText(/Inspect Abandoned Watermill/i)).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("KeyE");
+    await expect(page.getByRole("dialog", { name: "The Millwright's Turning Wheel" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: /Continue/i }).click();
+
     // 5c. Kindle an ancient trail brazier with [E] and verify prompt clears once lit
     await page.evaluate(() => {
       (
@@ -174,11 +208,15 @@ test.describe("ETHERIA MVP Full Journey", () => {
     });
     await page.getByRole("button", { name: /Continue/i }).click();
 
-    // 8. Verify Journal recorded Verdant Sigil & Awakened resonance
+    // 8. Verify Journal recorded Verdant Sigil, Awakened resonance & interactive Mystery Clue Graph node
     await page.keyboard.press("KeyJ");
     await page.getByRole("button", { name: "Artifacts" }).click();
     await expect(page.getByRole("heading", { name: "Verdant Sigil" })).toBeVisible();
     await expect(page.getByText("Resonant", { exact: true })).toBeVisible();
+    await expect(page.getByText("Radiant", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Mysteries" }).click();
+    await page.getByRole("button", { name: "Inspect clue: The Millwright's Triad" }).click();
+    await expect(page.getByText("◆ The Millwright's Triad", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
     // 9. Return to The Nexus via The Rootbound Gate portal

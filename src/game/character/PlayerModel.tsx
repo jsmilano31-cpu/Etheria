@@ -6,6 +6,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { MODEL_PATHS, type AvatarKey } from "@/game/assets/assetCatalog";
+import { OUTFIT_THEMES, type OutfitTheme } from "@/game/character/outfitThemes";
 import { disposeObject3D } from "@/game/runtime/disposeResources";
 import { playerRuntimeRef } from "@/game/runtime/runtimeRefs";
 import { useGameUIStore } from "@/stores/game-ui.store";
@@ -20,55 +21,6 @@ const LOCOMOTION_TO_CLIP: Record<PlayerLocomotionState, string[]> = {
   fall: ["fall", "jump"],
   interact: ["interact-right", "pick-up", "emote-yes"],
   inspect: ["emote-yes", "pick-up", "idle"],
-};
-
-interface OutfitTheme {
-  cloakColor: string;
-  mantleColor: string;
-  scarfColor: string;
-  trimColor: string;
-  bodyTint: string;
-  headgear: "hood" | "circlet" | "cowl" | "crest";
-  staffCrystal: string;
-}
-
-const OUTFIT_THEMES: Record<AvatarKey, OutfitTheme> = {
-  explorerA: {
-    cloakColor: "#245746",
-    mantleColor: "#1d4639",
-    scarfColor: "#c8a45e",
-    trimColor: "#e0c27d",
-    bodyTint: "#d5e0d4",
-    headgear: "hood",
-    staffCrystal: "#62f2c3",
-  },
-  explorerB: {
-    cloakColor: "#1f4e59",
-    mantleColor: "#173c46",
-    scarfColor: "#d6b779",
-    trimColor: "#7ce8d8",
-    bodyTint: "#d2dce0",
-    headgear: "circlet",
-    staffCrystal: "#7ce8d8",
-  },
-  raider: {
-    cloakColor: "#355e43",
-    mantleColor: "#4f402e",
-    scarfColor: "#d9a962",
-    trimColor: "#e6c98a",
-    bodyTint: "#dcd8c8",
-    headgear: "cowl",
-    staffCrystal: "#9ef0b2",
-  },
-  knight: {
-    cloakColor: "#1f4c41",
-    mantleColor: "#2d3c3b",
-    scarfColor: "#e4c37b",
-    trimColor: "#f0d692",
-    bodyTint: "#cfd9d4",
-    headgear: "crest",
-    staffCrystal: "#f0d285",
-  },
 };
 
 class CharacterErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
@@ -132,9 +84,9 @@ function StylizedExplorerFallback() {
 
 /**
  * Bone-mounted fantasy explorer gear attached directly to the animated torso joint:
- * flowing emerald cape, shoulder mantle, golden scarf clasp, weathered leather expedition pack,
- * rolled ancient parchment scroll, swinging brass lantern, and diegetic Verdant Sigil charm.
- * Coordinates are in Kenney Mini Character local bone units (scaled 1.85x by root).
+ * articulated 2-segment flowing cloak, fluttering golden scarf tails, archetype shoulder mantle/pauldrons,
+ * explorer's waist belt & compass satchel, weathered expedition backpack, swinging brass lantern
+ * (brightening near interactables), and diegetic Verdant Sigil charm.
  */
 function TorsoFantasyGear({
   theme,
@@ -143,8 +95,12 @@ function TorsoFantasyGear({
   theme: OutfitTheme;
   hasVerdantSigil: boolean;
 }) {
-  const cloakRef = useRef<THREE.Group>(null);
+  const upperCloakRef = useRef<THREE.Group>(null);
+  const lowerCloakRef = useRef<THREE.Group>(null);
+  const scarfLeftRef = useRef<THREE.Mesh>(null);
+  const scarfRightRef = useRef<THREE.Mesh>(null);
   const lanternRef = useRef<THREE.Group>(null);
+  const lanternLightRef = useRef<THREE.PointLight>(null);
   const sigilCharmRef = useRef<THREE.Group>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
 
@@ -153,31 +109,79 @@ function TorsoFantasyGear({
     const t = state.clock.elapsedTime;
     const speed = Math.hypot(playerRuntimeRef.vx, playerRuntimeRef.vz);
     const airborne = !playerRuntimeRef.grounded;
+    const turnLag = THREE.MathUtils.clamp(-playerRuntimeRef.turnRate * 0.09, -0.32, 0.32);
+    const hasNearbyPrompt = Boolean(useGameUIStore.getState().activePrompt);
 
-    // Smooth dynamic cloak billow responding to walking, sprinting, and jumping
-    if (cloakRef.current) {
-      const targetBillow = reducedMotion
+    // 1. Articulated 2-segment cloak: upper shoulder drape + independently lagging lower hem
+    if (upperCloakRef.current) {
+      const targetUpper = reducedMotion
         ? 0.14
         : airborne
-          ? 0.68
-          : 0.12 + Math.min(0.62, speed * 0.062) + Math.sin(t * (3.2 + speed * 0.8)) * 0.045;
-      cloakRef.current.rotation.x = THREE.MathUtils.lerp(
-        cloakRef.current.rotation.x,
-        targetBillow,
-        Math.min(1, dt * 8),
+          ? 0.62
+          : 0.1 + Math.min(0.5, speed * 0.052) + Math.sin(t * (3.0 + speed * 0.75)) * 0.038;
+      upperCloakRef.current.rotation.x = THREE.MathUtils.lerp(
+        upperCloakRef.current.rotation.x,
+        targetUpper,
+        Math.min(1, dt * 8.5),
+      );
+      upperCloakRef.current.rotation.z = THREE.MathUtils.lerp(
+        upperCloakRef.current.rotation.z,
+        reducedMotion ? 0 : turnLag * 0.7,
+        Math.min(1, dt * 6.5),
       );
     }
 
-    // Gentle pendulum lantern sway while striding
-    if (lanternRef.current && !reducedMotion) {
-      const swayAmp = 0.05 + Math.min(0.24, speed * 0.028);
-      lanternRef.current.rotation.z = Math.sin(t * (2.6 + speed * 0.7)) * swayAmp;
-      lanternRef.current.rotation.x = Math.cos(t * (2.2 + speed * 0.5)) * swayAmp * 0.6;
+    if (lowerCloakRef.current) {
+      const targetLower = reducedMotion
+        ? 0.08
+        : airborne
+          ? 0.42
+          : 0.06 + Math.min(0.45, speed * 0.048) + Math.sin(t * (3.6 + speed * 0.9) - 0.8) * 0.065;
+      lowerCloakRef.current.rotation.x = THREE.MathUtils.lerp(
+        lowerCloakRef.current.rotation.x,
+        targetLower,
+        Math.min(1, dt * 6.0),
+      );
+      lowerCloakRef.current.rotation.z = THREE.MathUtils.lerp(
+        lowerCloakRef.current.rotation.z,
+        reducedMotion ? 0 : turnLag,
+        Math.min(1, dt * 5.0),
+      );
     }
 
-    // Diegetic Verdant Sigil charm hovering subtly behind the shoulder once recovered
+    // 2. Fluttering twin golden scarf tails trailing behind turns & strides
+    if (!reducedMotion) {
+      const flutter = 0.18 + Math.min(0.65, speed * 0.065) + (airborne ? 0.35 : 0);
+      if (scarfLeftRef.current) {
+        scarfLeftRef.current.rotation.x = flutter + Math.sin(t * (4.6 + speed * 0.9)) * 0.09;
+        scarfLeftRef.current.rotation.z = 0.12 + turnLag * 0.9;
+      }
+      if (scarfRightRef.current) {
+        scarfRightRef.current.rotation.x =
+          flutter + 0.06 + Math.cos(t * (4.2 + speed * 0.85)) * 0.09;
+        scarfRightRef.current.rotation.z = -0.14 + turnLag * 0.9;
+      }
+    }
+
+    // 3. Gentle pendulum brass lantern sway + subtle warm brightening near discoveries
+    if (lanternRef.current && !reducedMotion) {
+      const swayAmp = 0.05 + Math.min(0.24, speed * 0.028);
+      lanternRef.current.rotation.z = Math.sin(t * (2.6 + speed * 0.7)) * swayAmp + turnLag * 0.4;
+      lanternRef.current.rotation.x = Math.cos(t * (2.2 + speed * 0.5)) * swayAmp * 0.6;
+    }
+    if (lanternLightRef.current) {
+      const baseIntensity = hasNearbyPrompt ? 2.35 : 1.55;
+      const flicker = reducedMotion ? 0 : Math.sin(t * 7.5) * 0.12;
+      lanternLightRef.current.intensity = THREE.MathUtils.lerp(
+        lanternLightRef.current.intensity,
+        baseIntensity + flicker,
+        Math.min(1, dt * 6),
+      );
+    }
+
+    // 4. Diegetic Verdant Sigil charm hovering subtly behind the shoulder once recovered
     if (sigilCharmRef.current && hasVerdantSigil && !reducedMotion) {
-      sigilCharmRef.current.rotation.y = t * 1.6;
+      sigilCharmRef.current.rotation.y = t * (hasNearbyPrompt ? 2.8 : 1.6);
       sigilCharmRef.current.position.y = 0.28 + Math.sin(t * 2.5) * 0.025;
     }
   });
@@ -186,52 +190,160 @@ function TorsoFantasyGear({
     <group>
       {/* Draped fantasy shoulder mantle & golden travel scarf */}
       <mesh castShadow position={[0, 0.155, 0.005]} rotation={[0.08, 0, 0]}>
-        <cylinderGeometry args={[0.115, 0.185, 0.085, 7]} />
-        <meshStandardMaterial color={theme.mantleColor} roughness={0.85} flatShading />
+        <cylinderGeometry args={[0.115, 0.188, 0.088, 7]} />
+        <meshStandardMaterial color={theme.mantleColor} roughness={0.84} flatShading />
       </mesh>
       <mesh castShadow position={[0, 0.188, 0.015]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.095, 0.028, 6, 10]} />
-        <meshStandardMaterial color={theme.scarfColor} roughness={0.72} flatShading />
+        <torusGeometry args={[0.096, 0.028, 6, 10]} />
+        <meshStandardMaterial color={theme.scarfColor} roughness={0.7} flatShading />
       </mesh>
       {/* Golden chest clasp emblem */}
-      <mesh position={[0, 0.158, 0.112]}>
-        <octahedronGeometry args={[0.026, 0]} />
+      <mesh position={[0, 0.158, 0.114]}>
+        <octahedronGeometry args={[0.028, 0]} />
         <meshStandardMaterial
           color={theme.trimColor}
           emissive={theme.trimColor}
-          emissiveIntensity={0.35}
-          metalness={0.45}
-          roughness={0.32}
+          emissiveIntensity={0.45}
+          metalness={0.48}
+          roughness={0.3}
           flatShading
         />
       </mesh>
 
-      {/* Flowing layered traveler's cloak pivoted from upper back shoulders */}
-      <group ref={cloakRef} position={[0, 0.165, -0.072]}>
-        {/* Upper cape drape */}
-        <mesh castShadow position={[0, -0.14, -0.028]} rotation={[0.1, 0, 0]}>
-          <boxGeometry args={[0.26, 0.28, 0.028]} />
-          <meshStandardMaterial color={theme.cloakColor} roughness={0.86} flatShading />
+      {/* Archetype-specific shoulder & chest accents */}
+      {theme.shoulderStyle === "stole" ? (
+        <>
+          <mesh position={[-0.055, 0.075, 0.092]}>
+            <boxGeometry args={[0.044, 0.16, 0.018]} />
+            <meshStandardMaterial color={theme.scarfColor} roughness={0.68} flatShading />
+          </mesh>
+          <mesh position={[0.055, 0.075, 0.092]}>
+            <boxGeometry args={[0.044, 0.16, 0.018]} />
+            <meshStandardMaterial color={theme.scarfColor} roughness={0.68} flatShading />
+          </mesh>
+        </>
+      ) : null}
+
+      {theme.shoulderStyle === "warden" ? (
+        <>
+          {[-1, 1].map((side) => (
+            <group
+              key={`pauldron-${side}`}
+              position={[side * 0.165, 0.165, 0.01]}
+              rotation={[0, 0, -side * 0.35]}
+            >
+              <mesh castShadow>
+                <dodecahedronGeometry args={[0.068, 0]} />
+                <meshStandardMaterial
+                  color="#39524c"
+                  metalness={0.38}
+                  roughness={0.48}
+                  flatShading
+                />
+              </mesh>
+              <mesh position={[0, 0.042, 0.025]}>
+                <octahedronGeometry args={[0.024, 0]} />
+                <meshStandardMaterial
+                  color={theme.trimColor}
+                  emissive={theme.trimColor}
+                  emissiveIntensity={0.7}
+                  flatShading
+                />
+              </mesh>
+            </group>
+          ))}
+        </>
+      ) : null}
+
+      {theme.shoulderStyle === "ranger" ? (
+        <mesh castShadow position={[-0.135, 0.145, 0.015]} rotation={[0.1, 0, 0.42]}>
+          <coneGeometry args={[0.095, 0.15, 5]} />
+          <meshStandardMaterial color="#3c6e4c" roughness={0.86} flatShading />
         </mesh>
-        {/* Tapered lower cloak tail */}
-        <mesh castShadow position={[0, -0.29, -0.048]} rotation={[0.15, 0, 0]}>
-          <coneGeometry args={[0.165, 0.19, 4]} />
-          <meshStandardMaterial color={theme.cloakColor} roughness={0.88} flatShading />
+      ) : null}
+
+      {/* Woven leather explorer's waist belt, side pouch & dangling golden compass charm */}
+      <group position={[0, 0.028, 0]}>
+        <mesh>
+          <cylinderGeometry args={[0.118, 0.122, 0.036, 8]} />
+          <meshStandardMaterial color="#4e3826" roughness={0.88} flatShading />
         </mesh>
-        {/* Subtle golden embroidered cloak hem trim */}
-        <mesh position={[0, -0.27, -0.036]}>
-          <boxGeometry args={[0.25, 0.022, 0.032]} />
-          <meshStandardMaterial color={theme.trimColor} roughness={0.55} flatShading />
+        {/* Front golden belt buckle */}
+        <mesh position={[0, 0, 0.118]}>
+          <boxGeometry args={[0.046, 0.032, 0.018]} />
+          <meshStandardMaterial color="#e0c27d" metalness={0.55} roughness={0.32} />
+        </mesh>
+        {/* Left hip leather field pouch */}
+        <mesh castShadow position={[-0.12, -0.022, 0.025]}>
+          <boxGeometry args={[0.045, 0.068, 0.062]} />
+          <meshStandardMaterial color="#664b34" roughness={0.88} flatShading />
+        </mesh>
+        {/* Right hip dangling brass compass amulet */}
+        <mesh position={[0.118, -0.028, 0.032]} rotation={[0, Math.PI / 2, 0]}>
+          <cylinderGeometry args={[0.024, 0.024, 0.012, 8]} />
+          <meshStandardMaterial
+            color="#e4c37b"
+            emissive="#d6b779"
+            emissiveIntensity={0.35}
+            metalness={0.55}
+            roughness={0.3}
+          />
         </mesh>
       </group>
 
-      {/* Weathered leather expedition backpack + rolled map parchment */}
-      <group position={[0, 0.1, -0.105]}>
+      {/* Dual fluttering scarf tails behind neck */}
+      <mesh
+        ref={scarfLeftRef}
+        castShadow
+        position={[-0.055, 0.165, -0.075]}
+        rotation={[0.22, 0, 0.12]}
+      >
+        <boxGeometry args={[0.042, 0.19, 0.014]} />
+        <meshStandardMaterial color={theme.scarfColor} roughness={0.74} flatShading />
+      </mesh>
+      <mesh
+        ref={scarfRightRef}
+        castShadow
+        position={[0.055, 0.165, -0.078]}
+        rotation={[0.26, 0, -0.14]}
+      >
+        <boxGeometry args={[0.036, 0.15, 0.014]} />
+        <meshStandardMaterial color={theme.scarfColor} roughness={0.74} flatShading />
+      </mesh>
+
+      {/* Articulated 2-segment traveler's cloak pivoted from upper back shoulders */}
+      <group ref={upperCloakRef} position={[0, 0.168, -0.072]}>
+        {/* Upper cape drape */}
+        <mesh castShadow position={[0, -0.115, -0.024]} rotation={[0.08, 0, 0]}>
+          <boxGeometry args={[0.265, 0.23, 0.026]} />
+          <meshStandardMaterial color={theme.cloakColor} roughness={0.86} flatShading />
+        </mesh>
+        {/* Lower articulated cloak skirt trailing independently */}
+        <group ref={lowerCloakRef} position={[0, -0.225, -0.036]}>
+          <mesh castShadow position={[0, -0.085, -0.014]} rotation={[0.08, 0, 0]}>
+            <coneGeometry args={[0.175, 0.2, 4]} />
+            <meshStandardMaterial color={theme.cloakColor} roughness={0.88} flatShading />
+          </mesh>
+          {/* Embroidered golden hem trim */}
+          <mesh position={[0, -0.055, -0.008]}>
+            <boxGeometry args={[0.255, 0.022, 0.03]} />
+            <meshStandardMaterial
+              color={theme.trimColor}
+              emissive={theme.trimColor}
+              emissiveIntensity={0.22}
+              roughness={0.5}
+              flatShading
+            />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Weathered leather expedition backpack + archetype pack detail */}
+      <group position={[0, 0.1, -0.108]}>
         <mesh castShadow>
           <boxGeometry args={[0.17, 0.18, 0.09]} />
           <meshStandardMaterial color="#594230" roughness={0.9} flatShading />
         </mesh>
-        {/* Brass buckle flap */}
         <mesh position={[0, 0.025, -0.048]}>
           <boxGeometry args={[0.15, 0.06, 0.016]} />
           <meshStandardMaterial color="#6e523a" roughness={0.86} flatShading />
@@ -240,20 +352,56 @@ function TorsoFantasyGear({
           <boxGeometry args={[0.036, 0.028, 0.014]} />
           <meshStandardMaterial color="#d6b779" metalness={0.5} roughness={0.35} />
         </mesh>
-        {/* Rolled explorer's bedroll / parchment scroll atop pack */}
-        <mesh castShadow position={[0, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.22, 7]} />
-          <meshStandardMaterial color="#cbb994" roughness={0.85} flatShading />
-        </mesh>
-        {/* Straps around scroll */}
-        <mesh position={[-0.065, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.041, 0.041, 0.018, 7]} />
-          <meshStandardMaterial color="#4a3525" roughness={0.9} />
-        </mesh>
-        <mesh position={[0.065, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.041, 0.041, 0.018, 7]} />
-          <meshStandardMaterial color="#4a3525" roughness={0.9} />
-        </mesh>
+
+        {/* Pack crown accent by archetype */}
+        {theme.packAccent === "rope" ? (
+          <mesh castShadow position={[0, 0.115, 0.005]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.068, 0.024, 6, 10]} />
+            <meshStandardMaterial color="#c4ab7e" roughness={0.9} flatShading />
+          </mesh>
+        ) : theme.packAccent === "twinScrolls" ? (
+          <>
+            <mesh castShadow position={[0, 0.115, 0.018]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.028, 0.028, 0.24, 7]} />
+              <meshStandardMaterial color="#dfd1b0" roughness={0.82} flatShading />
+            </mesh>
+            <mesh castShadow position={[0, 0.145, -0.018]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.024, 0.024, 0.21, 7]} />
+              <meshStandardMaterial color="#7bb8b0" roughness={0.78} flatShading />
+            </mesh>
+          </>
+        ) : theme.packAccent === "relic" ? (
+          <group position={[0, 0.12, 0]}>
+            <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.034, 0.034, 0.22, 6]} />
+              <meshStandardMaterial color="#3c4f49" roughness={0.7} flatShading />
+            </mesh>
+            <mesh position={[0, 0.038, 0]}>
+              <octahedronGeometry args={[0.026, 0]} />
+              <meshStandardMaterial
+                color="#f0d285"
+                emissive="#d6b779"
+                emissiveIntensity={0.85}
+                flatShading
+              />
+            </mesh>
+          </group>
+        ) : (
+          <>
+            <mesh castShadow position={[0, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.038, 0.038, 0.22, 7]} />
+              <meshStandardMaterial color="#cbb994" roughness={0.85} flatShading />
+            </mesh>
+            <mesh position={[-0.065, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.041, 0.041, 0.018, 7]} />
+              <meshStandardMaterial color="#4a3525" roughness={0.9} />
+            </mesh>
+            <mesh position={[0.065, 0.115, 0.005]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.041, 0.041, 0.018, 7]} />
+              <meshStandardMaterial color="#4a3525" roughness={0.9} />
+            </mesh>
+          </>
+        )}
 
         {/* Swinging warm brass explorer's lantern clipped to pack corner */}
         <group ref={lanternRef} position={[0.095, -0.05, -0.035]}>
@@ -262,19 +410,20 @@ function TorsoFantasyGear({
             <meshStandardMaterial color="#735b3c" metalness={0.5} roughness={0.45} />
           </mesh>
           <mesh position={[0, -0.065, 0]}>
-            <octahedronGeometry args={[0.032, 0]} />
+            <octahedronGeometry args={[0.034, 0]} />
             <meshStandardMaterial
               color="#ffe5a3"
               emissive="#ffb84d"
-              emissiveIntensity={1.9}
+              emissiveIntensity={1.95}
               roughness={0.2}
             />
           </mesh>
           <pointLight
+            ref={lanternLightRef}
             position={[0, -0.065, -0.05]}
             color="#ffcb7a"
             intensity={1.55}
-            distance={6.5}
+            distance={6.8}
             decay={2}
           />
         </group>
@@ -284,20 +433,20 @@ function TorsoFantasyGear({
       {hasVerdantSigil ? (
         <group ref={sigilCharmRef} position={[-0.14, 0.28, -0.05]}>
           <mesh>
-            <octahedronGeometry args={[0.036, 0]} />
+            <octahedronGeometry args={[0.038, 0]} />
             <meshStandardMaterial
               color="#62f2c3"
               emissive="#47d9aa"
-              emissiveIntensity={2.1}
+              emissiveIntensity={2.15}
               flatShading
             />
           </mesh>
           <mesh rotation={[Math.PI / 3, 0, 0]}>
-            <torusGeometry args={[0.056, 0.008, 5, 12]} />
+            <torusGeometry args={[0.058, 0.008, 5, 12]} />
             <meshStandardMaterial
               color="#e4c37b"
               emissive="#d6b779"
-              emissiveIntensity={1.4}
+              emissiveIntensity={1.45}
               flatShading
             />
           </mesh>
@@ -314,23 +463,20 @@ function HeadFantasyGear({ theme }: { theme: OutfitTheme }) {
   if (theme.headgear === "hood") {
     return (
       <group position={[0, 0.12, -0.015]}>
-        {/* Sculpted pointed traveler's hood framing the head */}
         <mesh castShadow position={[0, 0.06, -0.035]} rotation={[-0.36, 0, 0]}>
-          <coneGeometry args={[0.165, 0.23, 6]} />
+          <coneGeometry args={[0.168, 0.235, 6]} />
           <meshStandardMaterial color={theme.cloakColor} roughness={0.84} flatShading />
         </mesh>
-        {/* Hood cowl brim */}
         <mesh castShadow position={[0, 0.015, 0.01]} rotation={[0.15, 0, 0]}>
           <torusGeometry args={[0.12, 0.036, 6, 9]} />
           <meshStandardMaterial color={theme.mantleColor} roughness={0.84} flatShading />
         </mesh>
-        {/* Golden hood finial brooch */}
         <mesh position={[0, 0.125, 0.085]}>
-          <octahedronGeometry args={[0.022, 0]} />
+          <octahedronGeometry args={[0.024, 0]} />
           <meshStandardMaterial
             color={theme.trimColor}
             emissive={theme.trimColor}
-            emissiveIntensity={0.45}
+            emissiveIntensity={0.5}
             flatShading
           />
         </mesh>
@@ -342,21 +488,26 @@ function HeadFantasyGear({ theme }: { theme: OutfitTheme }) {
     return (
       <group position={[0, 0.145, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.125, 0.014, 6, 14]} />
+          <torusGeometry args={[0.125, 0.015, 6, 14]} />
           <meshStandardMaterial
             color="#e0c27d"
-            metalness={0.55}
-            roughness={0.3}
+            metalness={0.58}
+            roughness={0.28}
             emissive="#d6b779"
-            emissiveIntensity={0.3}
+            emissiveIntensity={0.35}
           />
         </mesh>
-        <mesh position={[0, 0.01, 0.125]}>
-          <octahedronGeometry args={[0.026, 0]} />
+        {/* Subtle arched astrolabe brow bridge */}
+        <mesh position={[0, 0.035, 0.08]} rotation={[0.45, 0, 0]}>
+          <torusGeometry args={[0.06, 0.008, 5, 10, Math.PI]} />
+          <meshStandardMaterial color="#e0c27d" metalness={0.55} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 0.014, 0.128]}>
+          <octahedronGeometry args={[0.028, 0]} />
           <meshStandardMaterial
             color="#7ce8d8"
             emissive="#5ad8c8"
-            emissiveIntensity={1.5}
+            emissiveIntensity={1.65}
             flatShading
           />
         </mesh>
@@ -367,37 +518,50 @@ function HeadFantasyGear({ theme }: { theme: OutfitTheme }) {
   if (theme.headgear === "cowl") {
     return (
       <group position={[0, 0.15, -0.02]}>
-        {/* Stylized wide-brimmed woodland ranger hat */}
         <mesh castShadow position={[0, 0.01, 0]} rotation={[-0.08, 0, 0]}>
-          <cylinderGeometry args={[0.19, 0.21, 0.024, 8]} />
+          <cylinderGeometry args={[0.195, 0.215, 0.024, 8]} />
           <meshStandardMaterial color={theme.mantleColor} roughness={0.86} flatShading />
         </mesh>
         <mesh castShadow position={[0, 0.095, -0.015]} rotation={[-0.18, 0, 0]}>
-          <coneGeometry args={[0.115, 0.19, 6]} />
+          <coneGeometry args={[0.115, 0.195, 6]} />
           <meshStandardMaterial color={theme.cloakColor} roughness={0.84} flatShading />
         </mesh>
         <mesh position={[0, 0.035, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.112, 0.015, 5, 10]} />
           <meshStandardMaterial color={theme.scarfColor} roughness={0.7} />
         </mesh>
+        {/* Stylized woodland feather plume tucked into hatband */}
+        <mesh position={[0.11, 0.11, -0.03]} rotation={[-0.3, 0.2, -0.42]}>
+          <coneGeometry args={[0.022, 0.14, 4]} />
+          <meshStandardMaterial
+            color="#7be0a8"
+            emissive="#4dc488"
+            emissiveIntensity={0.35}
+            flatShading
+          />
+        </mesh>
       </group>
     );
   }
 
-  // Shrine Warden ceremonial golden crest
+  // Shrine Warden ceremonial golden winged crest
   return (
     <group position={[0, 0.19, 0.01]}>
-      <mesh position={[-0.08, 0.04, 0]} rotation={[0, 0, 0.45]}>
-        <coneGeometry args={[0.025, 0.13, 4]} />
+      <mesh position={[0, -0.035, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.122, 0.014, 5, 12]} />
+        <meshStandardMaterial color="#e4c37b" metalness={0.52} roughness={0.32} />
+      </mesh>
+      <mesh position={[-0.088, 0.045, 0]} rotation={[0, 0, 0.48]}>
+        <coneGeometry args={[0.028, 0.145, 4]} />
         <meshStandardMaterial color="#e4c37b" metalness={0.5} roughness={0.35} flatShading />
       </mesh>
-      <mesh position={[0.08, 0.04, 0]} rotation={[0, 0, -0.45]}>
-        <coneGeometry args={[0.025, 0.13, 4]} />
+      <mesh position={[0.088, 0.045, 0]} rotation={[0, 0, -0.48]}>
+        <coneGeometry args={[0.028, 0.145, 4]} />
         <meshStandardMaterial color="#e4c37b" metalness={0.5} roughness={0.35} flatShading />
       </mesh>
-      <mesh position={[0, 0.03, 0.06]}>
-        <octahedronGeometry args={[0.03, 0]} />
-        <meshStandardMaterial color="#62f2c3" emissive="#47d9aa" emissiveIntensity={1.2} />
+      <mesh position={[0, 0.032, 0.068]}>
+        <octahedronGeometry args={[0.032, 0]} />
+        <meshStandardMaterial color="#62f2c3" emissive="#47d9aa" emissiveIntensity={1.35} />
       </mesh>
     </group>
   );
@@ -405,28 +569,65 @@ function HeadFantasyGear({ theme }: { theme: OutfitTheme }) {
 
 /**
  * Carved ancient wayfarer walking staff mounted in the right hand/arm bone.
- * Crystal tip glows softly, intensifying once the Verdant Sigil is claimed.
+ * Crystal tip spins gently and brightens when standing near a discovery/interactable
+ * or after claiming the Verdant Sigil.
  */
 function WayfarerStaff({ crystalColor, resonant }: { crystalColor: string; resonant: boolean }) {
+  const crystalRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.MeshStandardMaterial>(null);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const hasPrompt = Boolean(useGameUIStore.getState().activePrompt);
+    const interacting =
+      playerRuntimeRef.locomotion === "interact" || playerRuntimeRef.locomotion === "inspect";
+
+    if (!reducedMotion) {
+      const spinSpeed = interacting ? 5.2 : hasPrompt ? 3.2 : 1.1;
+      if (crystalRef.current) {
+        crystalRef.current.rotation.y += dt * spinSpeed;
+      }
+      if (ringRef.current) {
+        ringRef.current.rotation.z = state.clock.elapsedTime * (hasPrompt ? 2.4 : 0.9);
+      }
+    }
+
+    if (matRef.current) {
+      const targetIntensity = (resonant ? 2.15 : 1.05) + (interacting ? 1.1 : hasPrompt ? 0.75 : 0);
+      matRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+        matRef.current.emissiveIntensity,
+        targetIntensity,
+        Math.min(1, dt * 7),
+      );
+    }
+  });
+
   return (
     <group position={[-0.055, -0.075, 0.06]} rotation={[0.22, 0, -0.08]}>
-      {/* Carved timber shaft */}
+      {/* Carved timber shaft with wrapped grip */}
       <mesh castShadow position={[0, 0.08, 0]}>
-        <cylinderGeometry args={[0.014, 0.018, 0.72, 6]} />
+        <cylinderGeometry args={[0.014, 0.018, 0.74, 6]} />
         <meshStandardMaterial color="#594330" roughness={0.9} flatShading />
       </mesh>
+      <mesh position={[0, 0.02, 0]}>
+        <cylinderGeometry args={[0.019, 0.019, 0.11, 6]} />
+        <meshStandardMaterial color="#3c2d20" roughness={0.92} />
+      </mesh>
       {/* Brass cradle ring */}
-      <mesh position={[0, 0.44, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.042, 0.009, 5, 10]} />
+      <mesh ref={ringRef} position={[0, 0.445, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.044, 0.009, 5, 10]} />
         <meshStandardMaterial color="#d6b779" metalness={0.55} roughness={0.32} />
       </mesh>
       {/* Floating runic crystal tip */}
-      <mesh position={[0, 0.485, 0]}>
-        <octahedronGeometry args={[0.034, 0]} />
+      <mesh ref={crystalRef} position={[0, 0.495, 0]}>
+        <octahedronGeometry args={[0.036, 0]} />
         <meshStandardMaterial
+          ref={matRef}
           color={resonant ? "#62f2c3" : crystalColor}
           emissive={resonant ? "#47e6b5" : crystalColor}
-          emissiveIntensity={resonant ? 2.2 : 1.05}
+          emissiveIntensity={resonant ? 2.15 : 1.05}
           roughness={0.2}
           flatShading
         />
@@ -437,12 +638,13 @@ function WayfarerStaff({ crystalColor, resonant }: { crystalColor: string; reson
 
 /**
  * Lightweight stylized low-poly footstep dust puffs during sprinting or jump landing.
+ * Gains a subtle emerald-gold shimmer when carrying the Verdant Sigil.
  */
-function ExplorerStepDust() {
+function ExplorerStepDust({ resonant }: { resonant: boolean }) {
   const puffsRef = useRef<THREE.InstancedMesh>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
   const particlesRef = useRef(
-    Array.from({ length: 10 }, () => ({
+    Array.from({ length: 12 }, () => ({
       life: 0,
       maxLife: 0.45,
       x: 0,
@@ -459,12 +661,12 @@ function ExplorerStepDust() {
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: "#cfd9cc",
+        color: resonant ? "#a5f0d4" : "#cfd9cc",
         transparent: true,
-        opacity: 0.42,
+        opacity: resonant ? 0.48 : 0.42,
         depthWrite: false,
       }),
-    [],
+    [resonant],
   );
 
   useEffect(() => {
@@ -488,20 +690,20 @@ function ExplorerStepDust() {
     spawnAccumRef.current += dt;
 
     if (
-      (playerRuntimeRef.sprinting && playerRuntimeRef.grounded && spawnAccumRef.current > 0.12) ||
+      (playerRuntimeRef.sprinting && playerRuntimeRef.grounded && spawnAccumRef.current > 0.11) ||
       landed
     ) {
       spawnAccumRef.current = 0;
-      const count = landed ? 3 : 1;
+      const count = landed ? 4 : 1;
       for (let k = 0; k < count; k++) {
         const p = particles[nextIdxRef.current % particles.length]!;
         nextIdxRef.current += 1;
         p.life = 0.001;
-        p.maxLife = landed ? 0.55 : 0.42;
-        p.x = (Math.random() - 0.5) * 0.45;
+        p.maxLife = landed ? 0.56 : 0.42;
+        p.x = (Math.random() - 0.5) * 0.48;
         p.y = 0.08;
-        p.z = -0.25 - Math.random() * 0.25;
-        p.vy = 0.55 + Math.random() * 0.45;
+        p.z = -0.22 - Math.random() * 0.25;
+        p.vy = 0.55 + Math.random() * 0.48;
       }
     }
 
@@ -531,7 +733,7 @@ function ExplorerStepDust() {
     mesh.instanceMatrix.needsUpdate = true;
   });
 
-  return <instancedMesh ref={puffsRef} args={[geo, mat, 10]} frustumCulled={false} />;
+  return <instancedMesh ref={puffsRef} args={[geo, mat, 12]} frustumCulled={false} />;
 }
 
 function RiggedExplorer({ avatarKey }: { avatarKey: AvatarKey }) {
@@ -540,7 +742,9 @@ function RiggedExplorer({ avatarKey }: { avatarKey: AvatarKey }) {
   const hasVerdantSigil = usePlayerStore((state) =>
     Boolean(state.artifacts["artifact.verdant_sigil"]),
   );
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
   const gltf = useGLTF(url);
+  const bodyMotionRef = useRef<THREE.Group>(null);
 
   const { clonedScene, torsoBone, headBone, rightArmBone } = useMemo(() => {
     const cloned = cloneSkinned(gltf.scene);
@@ -592,9 +796,46 @@ function RiggedExplorer({ avatarKey }: { avatarKey: AvatarKey }) {
     };
   }, [gltf.animations, mixer, clonedScene]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
     mixer.update(clampedDelta);
+
+    // Expressive kinetic body polish: sprint forward lean, turn banking, idle breath, landing squash
+    if (bodyMotionRef.current) {
+      if (reducedMotion) {
+        bodyMotionRef.current.rotation.set(0, 0, 0);
+        bodyMotionRef.current.scale.set(1, 1, 1);
+      } else {
+        const t = state.clock.elapsedTime;
+        const speed = Math.hypot(playerRuntimeRef.vx, playerRuntimeRef.vz);
+        const targetPitch = playerRuntimeRef.sprinting ? 0.09 : speed > 0.6 ? 0.035 : 0;
+        const targetBank = THREE.MathUtils.clamp(-playerRuntimeRef.turnRate * 0.025, -0.1, 0.1);
+
+        bodyMotionRef.current.rotation.x = THREE.MathUtils.lerp(
+          bodyMotionRef.current.rotation.x,
+          targetPitch,
+          Math.min(1, clampedDelta * 8),
+        );
+        bodyMotionRef.current.rotation.z = THREE.MathUtils.lerp(
+          bodyMotionRef.current.rotation.z,
+          targetBank,
+          Math.min(1, clampedDelta * 8),
+        );
+
+        // Elastic landing squash/settle (~0.22s) + subtle idle breathing
+        const sinceLand = t - playerRuntimeRef.landImpactTime;
+        let scaleY = 1;
+        let scaleXZ = 1;
+        if (sinceLand >= 0 && sinceLand < 0.22) {
+          const squash = Math.sin((sinceLand / 0.22) * Math.PI) * 0.095;
+          scaleY = 1 - squash;
+          scaleXZ = 1 + squash * 0.6;
+        } else if (speed < 0.3 && playerRuntimeRef.grounded) {
+          scaleY = 1 + Math.sin(t * 2.1) * 0.012;
+        }
+        bodyMotionRef.current.scale.set(scaleXZ, scaleY, scaleXZ);
+      }
+    }
 
     const desiredCandidates = LOCOMOTION_TO_CLIP[playerRuntimeRef.locomotion];
     let targetName: string | null = null;
@@ -630,7 +871,9 @@ function RiggedExplorer({ avatarKey }: { avatarKey: AvatarKey }) {
 
   return (
     <group>
-      <primitive object={clonedScene} scale={1.92} />
+      <group ref={bodyMotionRef}>
+        <primitive object={clonedScene} scale={1.92} />
+      </group>
       {torsoBone
         ? createPortal(
             <TorsoFantasyGear theme={theme} hasVerdantSigil={hasVerdantSigil} />,
@@ -644,7 +887,7 @@ function RiggedExplorer({ avatarKey }: { avatarKey: AvatarKey }) {
             rightArmBone,
           )
         : null}
-      <ExplorerStepDust />
+      <ExplorerStepDust resonant={hasVerdantSigil} />
     </group>
   );
 }

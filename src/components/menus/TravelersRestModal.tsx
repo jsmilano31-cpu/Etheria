@@ -1,6 +1,7 @@
 "use client";
 
 import { AVATAR_OPTIONS } from "@/game/assets/assetCatalog";
+import { OUTFIT_THEMES } from "@/game/character/outfitThemes";
 import { LIGHTING_MOOD_LIST } from "@/game/environment/lightingMoods";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
@@ -39,6 +40,7 @@ export function TravelersRestModal() {
         >
           {AVATAR_OPTIONS.map((opt) => {
             const active = avatarKey === opt.key;
+            const theme = OUTFIT_THEMES[opt.key];
             return (
               <button
                 key={opt.key}
@@ -52,11 +54,32 @@ export function TravelersRestModal() {
                     : "border-[#eef2ea]/12 bg-[#08100e]/60 text-[#9eb0a7] hover:border-[#d6b779]/50"
                 }`}
               >
-                <span className="block font-[family-name:var(--font-display)] text-xs tracking-[0.22em] uppercase">
-                  {opt.label}
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-[family-name:var(--font-display)] text-xs tracking-[0.22em] uppercase">
+                    {opt.label}
+                  </span>
+                  <span className="flex items-center gap-1" aria-hidden="true">
+                    {[theme.cloakColor, theme.scarfColor, theme.staffCrystal].map((hex, i) => (
+                      <span
+                        key={i}
+                        className="h-2.5 w-2.5 rounded-full border border-[#eef2ea]/30"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
                 </span>
                 <span className="mt-1.5 block text-xs leading-relaxed text-[#9eb0a7]">
                   {opt.description}
+                </span>
+                <span className="mt-2.5 flex flex-wrap gap-1.5">
+                  {theme.gearTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="border border-[#d6b779]/25 bg-[#060d0b]/70 px-2 py-0.5 text-[9px] tracking-[0.14em] text-[#cbb88b] uppercase"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </span>
               </button>
             );

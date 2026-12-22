@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ARTIFACTS } from "@/game/data/artifacts";
 import { CREATURES } from "@/game/data/creatures";
 import { LANDMARKS } from "@/game/data/locations";
@@ -9,7 +9,7 @@ import { getMysteryClueById, MYSTERIES, MYSTERY_CLUES } from "@/game/data/myster
 import { FUTURE_REGIONS, REGION_MANIFESTS } from "@/game/data/regions/manifests";
 import { useGameUIStore } from "@/stores/game-ui.store";
 import { usePlayerStore } from "@/stores/player.store";
-import type { BestiaryStage, JournalSection } from "@/types/game";
+import type { BestiaryStage, CanonicalRegionId, JournalSection } from "@/types/game";
 
 const SECTIONS: { id: JournalSection; label: string }[] = [
   { id: "atlas", label: "Atlas" },
@@ -20,6 +20,8 @@ const SECTIONS: { id: JournalSection; label: string }[] = [
 ];
 
 const STAGE_STEPS: BestiaryStage[] = ["observed", "documented", "understood"];
+
+type MemoryFilter = "all" | CanonicalRegionId;
 
 export function JournalModal() {
   const activeModal = useGameUIStore((state) => state.activeModal);
@@ -32,6 +34,9 @@ export function JournalModal() {
   const bestiaryStages = usePlayerStore((state) => state.bestiaryStages);
   const clueIds = usePlayerStore((state) => state.clueIds);
   const regionStates = usePlayerStore((state) => state.regionStates);
+
+  const [memoryFilter, setMemoryFilter] = useState<MemoryFilter>("all");
+  const [selectedClueId, setSelectedClueId] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeModal !== "journal") return;
@@ -48,6 +53,36 @@ export function JournalModal() {
   if (activeModal !== "journal") return null;
 
   const discoveredClueSet = new Set(clueIds);
+  const activeClueId =
+    selectedClueId && discoveredClueSet.has(selectedClueId)
+      ? selectedClueId
+      : (clueIds[clueIds.length - 1] ?? null);
+  const activeClue = activeClueId ? getMysteryClueById(activeClueId) : null;
+
+  const atlasFound = LANDMARKS.filter((l) => Boolean(discoveries[l.discoveryId])).length;
+  const bestiaryFound = CREATURES.filter(
+    (c) => (bestiaryStages[c.id] ?? "unknown") !== "unknown",
+  ).length;
+  const artifactsFound = ARTIFACTS.filter((a) => Boolean(artifacts[a.id])).length;
+  const memoriesFound = LORE_ENTRIES.filter((l) => Boolean(discoveries[l.discoveryId])).length;
+  const cluesFound = MYSTERY_CLUES.filter((c) => discoveredClueSet.has(c.id)).length;
+
+  const tabCounts: Record<JournalSection, string> = {
+    atlas: `${atlasFound}/${LANDMARKS.length}`,
+    bestiary: `${bestiaryFound}/${CREATURES.length}`,
+    artifacts: `${artifactsFound}/${ARTIFACTS.length}`,
+    memories: `${memoriesFound}/${LORE_ENTRIES.length}`,
+    mysteries: `${cluesFound}/${MYSTERY_CLUES.length}`,
+  };
+
+  const hasSigil = Boolean(artifacts["artifact.verdant_sigil"]);
+  const shrineAwakened = Boolean(regionStates["region.verdant_hollow"]?.shrineActivated);
+  const worldTreeStatus = shrineAwakened ? "Radiant" : hasSigil ? "Stirring" : "Dormant";
+
+  const filteredMemories =
+    memoryFilter === "all"
+      ? LORE_ENTRIES
+      : LORE_ENTRIES.filter((entry) => entry.regionId === memoryFilter);
 
   return (
     <div
@@ -78,7 +113,7 @@ export function JournalModal() {
           {/* Left Archive Navigation */}
           <nav
             aria-label="Journal sections"
-            className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-[#eef2ea]/10 bg-[#08100e]/70 p-3 sm:w-52 sm:flex-col sm:border-r sm:border-b-0 sm:p-4"
+            className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-[#eef2ea]/10 bg-[#08100e]/70 p-3 sm:w-56 sm:flex-col sm:border-r sm:border-b-0 sm:p-4"
           >
             {SECTIONS.map((item) => {
               const active = section === item.id;
@@ -88,13 +123,17 @@ export function JournalModal() {
                   type="button"
                   onClick={() => setSection(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`cursor-pointer px-4 py-2.5 text-left font-[family-name:var(--font-display)] text-xs tracking-[0.24em] uppercase transition ${
+                  aria-label={item.label}
+                  className={`flex cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-[family-name:var(--font-display)] text-xs tracking-[0.22em] uppercase transition ${
                     active
                       ? "border-l-2 border-[#d6b779] bg-[#d6b779]/12 text-[#eef2ea]"
                       : "border-l-2 border-transparent text-[#8ea198] hover:bg-[#eef2ea]/5 hover:text-[#eef2ea]"
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  <span className="font-sans text-[10px] tracking-[0.12em] text-[#7a948a]">
+                    {tabCounts[item.id]}
+                  </span>
                 </button>
               );
             })}
@@ -187,12 +226,17 @@ export function JournalModal() {
                     {FUTURE_REGIONS.map((reg) => (
                       <div
                         key={reg.id}
-                        className="border border-[#eef2ea]/10 bg-[#08100e]/60 p-3.5 opacity-75"
+                        className="border border-[#eef2ea]/10 bg-[#08100e]/60 p-3.5 opacity-85"
                       >
                         <p className="font-[family-name:var(--font-display)] text-xs tracking-[0.18em] text-[#d6b779] uppercase">
                           {reg.name} · {reg.subtitle}
                         </p>
-                        <p className="mt-1.5 text-xs text-[#8ea198]">{reg.description}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#8ea198]">
+                          {reg.description}
+                        </p>
+                        <p className="mt-2 border-t border-[#eef2ea]/8 pt-2 font-[family-name:var(--font-serif)] text-xs italic text-[#7bbba7]">
+                          Lingering question: {reg.mysteryHint}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -300,6 +344,33 @@ export function JournalModal() {
                   </p>
                 </div>
 
+                {/* Live World Tree Resonance Card */}
+                <div className="border border-[#d6b779]/25 bg-[#0a1714] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-[family-name:var(--font-display)] text-xs tracking-[0.22em] text-[#d6b779] uppercase">
+                      World Tree Resonance
+                    </span>
+                    <span
+                      className={`text-xs tracking-[0.2em] uppercase ${
+                        shrineAwakened
+                          ? "text-[#62f2c3]"
+                          : hasSigil
+                            ? "text-[#e5c67e]"
+                            : "text-[#7a9087]"
+                      }`}
+                    >
+                      {worldTreeStatus}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#9eb0a7]">
+                    {shrineAwakened
+                      ? "Verdant Hollow's channel sings cleanly into The Nexus. Emerald-gold heartwood veins and spirit blossoms illuminate the entire canopy."
+                      : hasSigil
+                        ? "The Verdant Sigil stirs faint golden blossoms high in the World Tree. Awaken Whispering Shrine to restore full branch resonance."
+                        : "The World Tree sleeps in quiet twilight. Recover the Verdant Sigil in Verdant Hollow to rekindle its first living branch."}
+                  </p>
+                </div>
+
                 {ARTIFACTS.map((art) => {
                   const rec = artifacts[art.id];
                   const shrineOn = Boolean(regionStates["region.verdant_hollow"]?.shrineActivated);
@@ -343,32 +414,73 @@ export function JournalModal() {
             {/* ======================== MEMORIES ======================== */}
             {section === "memories" ? (
               <div className="space-y-6">
-                <div>
-                  <h3 className="font-[family-name:var(--font-display)] text-base tracking-[0.24em] text-[#d6b779] uppercase">
-                    Memories &amp; Records
-                  </h3>
-                  <p className="mt-1 font-[family-name:var(--font-serif)] text-lg italic text-[#9eb0a7]">
-                    Inscriptions, hearth ledgers, and echoes preserved from before The Great
-                    Silence.
-                  </p>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h3 className="font-[family-name:var(--font-display)] text-base tracking-[0.24em] text-[#d6b779] uppercase">
+                      Memories &amp; Records
+                    </h3>
+                    <p className="mt-1 font-[family-name:var(--font-serif)] text-lg italic text-[#9eb0a7]">
+                      Inscriptions, hearth ledgers, and echoes preserved from before The Great
+                      Silence.
+                    </p>
+                  </div>
+
+                  {/* Region filter pills */}
+                  <div
+                    className="flex items-center gap-1.5"
+                    role="group"
+                    aria-label="Filter memories by region"
+                  >
+                    {(
+                      [
+                        { id: "all", label: "All" },
+                        { id: "region.nexus", label: "The Nexus" },
+                        { id: "region.verdant_hollow", label: "Verdant Hollow" },
+                      ] as const
+                    ).map((pill) => {
+                      const active = memoryFilter === pill.id;
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => setMemoryFilter(pill.id)}
+                          aria-pressed={active}
+                          className={`cursor-pointer border px-3 py-1 text-[10px] tracking-[0.18em] uppercase transition ${
+                            active
+                              ? "border-[#d6b779] bg-[#d6b779]/15 text-[#eef2ea]"
+                              : "border-[#eef2ea]/14 text-[#8ea198] hover:border-[#eef2ea]/30 hover:text-[#eef2ea]"
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="space-y-4">
-                  {LORE_ENTRIES.map((lore) => {
+                  {filteredMemories.map((lore) => {
                     const unlocked = Boolean(discoveries[lore.discoveryId]);
+                    const regionName = REGION_MANIFESTS[lore.regionId].name;
                     return (
                       <article
                         key={lore.id}
                         className={`border p-5 ${
                           unlocked
                             ? "border-[#d6b779]/25 bg-[#0e1b17]/80"
-                            : "border-[#eef2ea]/10 bg-[#08100e]/60 opacity-60"
+                            : "border-[#eef2ea]/10 bg-[#08100e]/60 opacity-65"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="font-[family-name:var(--font-display)] text-base tracking-[0.14em] text-[#eef2ea]">
-                            {unlocked ? lore.title : "Unrecovered Fragment"}
-                          </h4>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="font-[family-name:var(--font-display)] text-base tracking-[0.14em] text-[#eef2ea]">
+                              {unlocked ? lore.title : "Unrecovered Fragment"}
+                            </h4>
+                            <p className="mt-0.5 text-[10px] tracking-[0.18em] text-[#7e968c] uppercase">
+                              {regionName}
+                              {lore.locationLabel ? ` · ${lore.locationLabel}` : ""}
+                            </p>
+                          </div>
                           <span className="text-[10px] tracking-[0.22em] text-[#d6b779] uppercase">
                             {lore.category}
                           </span>
@@ -393,21 +505,22 @@ export function JournalModal() {
 
             {/* ======================== MYSTERIES (CLUE GRAPH) ======================== */}
             {section === "mysteries" ? (
-              <div className="space-y-8">
+              <div className="space-y-7">
                 <div>
                   <h3 className="font-[family-name:var(--font-display)] text-base tracking-[0.24em] text-[#d6b779] uppercase">
                     Mysteries &amp; Clue Graph
                   </h3>
                   <p className="mt-1 font-[family-name:var(--font-serif)] text-lg italic text-[#9eb0a7]">
                     Clues gathered in any order weave together the forgotten history of Etheria.
+                    Select any uncovered node to trace its connections.
                   </p>
                 </div>
 
                 {/* Interactive SVG Clue Graph */}
                 <div className="border border-[#d6b779]/25 bg-[#07110e] p-4">
                   <svg
-                    viewBox="0 0 100 92"
-                    className="h-60 w-full"
+                    viewBox="0 0 100 94"
+                    className="h-64 w-full"
                     role="img"
                     aria-label="Mystery clue connection graph"
                   >
@@ -418,6 +531,9 @@ export function JournalModal() {
                         if (!target || clue.id > target.id) return null;
                         const bothFound =
                           discoveredClueSet.has(clue.id) && discoveredClueSet.has(target.id);
+                        const touchesSelected =
+                          activeClueId !== null &&
+                          (clue.id === activeClueId || target.id === activeClueId);
                         return (
                           <line
                             key={`${clue.id}-${target.id}`}
@@ -425,34 +541,70 @@ export function JournalModal() {
                             y1={clue.nodePosition.y}
                             x2={target.nodePosition.x}
                             y2={target.nodePosition.y}
-                            stroke={bothFound ? "#62f2c3" : "#2c403a"}
-                            strokeWidth={bothFound ? 0.65 : 0.35}
+                            stroke={
+                              touchesSelected && bothFound
+                                ? "#e8c87e"
+                                : bothFound
+                                  ? "#62f2c3"
+                                  : "#2c403a"
+                            }
+                            strokeWidth={
+                              touchesSelected && bothFound ? 0.95 : bothFound ? 0.65 : 0.35
+                            }
                             strokeDasharray={bothFound ? undefined : "1.5 1.5"}
                           />
                         );
                       }),
                     )}
 
-                    {/* Clue Nodes */}
+                    {/* Interactive Clue Nodes */}
                     {MYSTERY_CLUES.map((clue) => {
                       const found = discoveredClueSet.has(clue.id);
+                      const isSelected = activeClueId === clue.id;
                       return (
-                        <g key={clue.id}>
+                        <g
+                          key={clue.id}
+                          role={found ? "button" : undefined}
+                          tabIndex={found ? 0 : undefined}
+                          aria-label={found ? `Inspect clue: ${clue.title}` : undefined}
+                          aria-pressed={found ? isSelected : undefined}
+                          onClick={() => {
+                            if (found) setSelectedClueId(clue.id);
+                          }}
+                          onKeyDown={(e) => {
+                            if (found && (e.key === "Enter" || e.key === " ")) {
+                              e.preventDefault();
+                              setSelectedClueId(clue.id);
+                            }
+                          }}
+                          style={{ cursor: found ? "pointer" : "default" }}
+                        >
+                          {isSelected ? (
+                            <circle
+                              cx={clue.nodePosition.x}
+                              cy={clue.nodePosition.y}
+                              r={5.1}
+                              fill="none"
+                              stroke="#e8c87e"
+                              strokeWidth="0.45"
+                              strokeOpacity="0.8"
+                            />
+                          ) : null}
                           <circle
                             cx={clue.nodePosition.x}
                             cy={clue.nodePosition.y}
                             r={found ? 3.2 : 2.3}
-                            fill={found ? "#153d34" : "#111c19"}
-                            stroke={found ? "#62f2c3" : "#4d615a"}
-                            strokeWidth="0.6"
+                            fill={isSelected ? "#245749" : found ? "#153d34" : "#111c19"}
+                            stroke={isSelected ? "#e8c87e" : found ? "#62f2c3" : "#4d615a"}
+                            strokeWidth={isSelected ? "0.8" : "0.6"}
                           />
                           <text
                             x={clue.nodePosition.x}
                             y={clue.nodePosition.y + 6.4}
                             textAnchor="middle"
-                            fill={found ? "#eef2ea" : "#6d8178"}
-                            fontSize="2.7"
-                            letterSpacing="0.12"
+                            fill={isSelected ? "#f5e1a8" : found ? "#eef2ea" : "#6d8178"}
+                            fontSize="2.55"
+                            letterSpacing="0.1"
                           >
                             {found ? clue.title : "Unlinked Clue"}
                           </text>
@@ -460,6 +612,30 @@ export function JournalModal() {
                       );
                     })}
                   </svg>
+
+                  {/* Selected Clue Inspector Bar */}
+                  <div className="mt-3 border-t border-[#eef2ea]/10 pt-3">
+                    {activeClue ? (
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-[family-name:var(--font-display)] text-xs tracking-[0.2em] text-[#e8c87e] uppercase">
+                            ◆ {activeClue.title}
+                          </p>
+                          <span className="text-[10px] tracking-[0.18em] text-[#7bbba7] uppercase">
+                            {REGION_MANIFESTS[activeClue.regionId].name}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-[#c6d6ce]">
+                          {activeClue.summary}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-xs italic text-[#7a8f86]">
+                        Investigate ruins, carvings, and ancient landmarks to illuminate nodes in
+                        the clue web.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Mystery Entries */}
@@ -499,8 +675,14 @@ export function JournalModal() {
                               if (!clue) return null;
                               return (
                                 <li key={cid} className="text-xs text-[#9eb0a7]">
-                                  <span className="text-[#62f2c3]">◆ {clue.title}:</span>{" "}
-                                  {clue.summary}
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedClueId(cid)}
+                                    className="cursor-pointer text-left hover:text-[#eef2ea]"
+                                  >
+                                    <span className="text-[#62f2c3]">◆ {clue.title}:</span>{" "}
+                                    {clue.summary}
+                                  </button>
                                 </li>
                               );
                             })}

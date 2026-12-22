@@ -47,6 +47,7 @@ export function PlayerController({ regionId, spawn }: PlayerControllerProps) {
   const keysRef = useRef<Set<string>>(new Set());
   const jumpQueuedRef = useRef(false);
   const lastGroundedTimeRef = useRef(0);
+  const wasGroundedRef = useRef(true);
   const footstepTimerRef = useRef(0);
   const hasMovedRef = useRef(false);
 
@@ -190,15 +191,28 @@ export function PlayerController({ regionId, spawn }: PlayerControllerProps) {
       targetVx = dirX * maxSpeed;
       targetVz = dirZ * maxSpeed;
 
-      // Smoothly turn character toward movement direction
+      // Smoothly turn character toward movement direction & record turn rate for cloak banking
       const desiredYaw = Math.atan2(dirX, dirZ);
       const yawStep = shortestAngleDelta(playerRuntimeRef.yaw, desiredYaw);
-      playerRuntimeRef.yaw += yawStep * Math.min(1, dt * 11);
+      const appliedYaw = yawStep * Math.min(1, dt * 11);
+      playerRuntimeRef.yaw += appliedYaw;
+      const instantTurnRate = THREE.MathUtils.clamp(appliedYaw / Math.max(0.016, dt), -6, 6);
+      playerRuntimeRef.turnRate = THREE.MathUtils.lerp(
+        playerRuntimeRef.turnRate,
+        instantTurnRate,
+        Math.min(1, dt * 10),
+      );
 
       if (!hasMovedRef.current && ui.controlsHintVisible) {
         hasMovedRef.current = true;
         ui.dismissControlsHint();
       }
+    } else {
+      playerRuntimeRef.turnRate = THREE.MathUtils.lerp(
+        playerRuntimeRef.turnRate,
+        0,
+        Math.min(1, dt * 9),
+      );
     }
 
     const rate = inputLen > 0.01 ? ACCEL : DECEL;
@@ -209,6 +223,11 @@ export function PlayerController({ regionId, spawn }: PlayerControllerProps) {
     const terrainY = getTerrainHeight(regionId, clampedX, clampedZ);
     const feetY = pos.y - CAPSULE_CENTER_OFFSET;
     const nearGround = feetY <= terrainY + 0.32 && Math.abs(vel.y) < 1.35;
+
+    if (!wasGroundedRef.current && nearGround) {
+      playerRuntimeRef.landImpactTime = now;
+    }
+    wasGroundedRef.current = nearGround;
 
     if (nearGround) {
       lastGroundedTimeRef.current = now;

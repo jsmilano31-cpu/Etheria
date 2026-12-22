@@ -336,7 +336,122 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
         return;
       }
 
-      // 7. Standard Inspect / Lore Inscription / World Tree Communion
+      // 7. World Tree Communion (records canonical memory + reflects dynamic 3-stage resonance)
+      if (target.id === "interact.nexus.world_tree") {
+        audioManager.playInteract();
+        let newlyRecorded = false;
+        if (target.loreId) {
+          const lore = getLoreById(target.loreId);
+          if (lore) {
+            newlyRecorded = player.recordDiscovery({
+              discoveryId: lore.discoveryId,
+              discoveryType: "lore",
+              regionId,
+              title: lore.title,
+              subtitle: "Memory Recorded in Archive",
+              discoveredAt: nowIso,
+            });
+            if (newlyRecorded) {
+              audioManager.playDiscovery();
+              ui.showDiscoveryToast({
+                discoveryId: lore.discoveryId,
+                discoveryType: "lore",
+                regionId,
+                title: lore.title,
+                subtitle: "Recorded in Memories",
+                discoveredAt: nowIso,
+              });
+            }
+          }
+        }
+
+        const hasSigil = player.hasArtifact("artifact.verdant_sigil");
+        const shrineOn = Boolean(player.regionStates["region.verdant_hollow"]?.shrineActivated);
+        ui.openInspectOverlay({
+          eyebrow: shrineOn
+            ? "The World Tree · Radiant"
+            : hasSigil
+              ? "The World Tree · Stirring"
+              : "The World Tree · Dormant",
+          title: "Heart of The Nexus",
+          badge: newlyRecorded
+            ? "New Memory · Bark of the Living Conduit"
+            : "Memory Archived in Journal",
+          body: shrineOn
+            ? [
+                "Emerald-gold currents pulse brightly along the sculpted trunk and sweeping boughs. The first branch—Verdant Hollow—now sings cleanly across the ancient network.",
+                "Though four outer portals still sleep beyond The Great Silence, the canopy remembers its purpose.",
+              ]
+            : hasSigil
+              ? [
+                  "The Verdant Sigil warms at your side as golden blossoms awaken high in the canopy. Returning to awaken the Whispering Shrine will complete Verdant Hollow's resonance.",
+                ]
+              : [
+                  "Ancient bark veined with pale golden channels hums faintly beneath your hand—neither wholly timber nor wholly stone. Step through the emerald northern portal to explore Verdant Hollow and recover its lost sigil.",
+                ],
+        });
+
+        if (newlyRecorded) {
+          saveService.scheduleSave(
+            player.toSaveData({
+              position: [playerRuntimeRef.x, playerRuntimeRef.y + 1, playerRuntimeRef.z],
+              rotation: playerRuntimeRef.yaw,
+            }),
+            true,
+          );
+        }
+        return;
+      }
+
+      // 8. Sealed Portal Examinations (unique gate inscription + shared Four Silent Thresholds record)
+      if (
+        target.id === "interact.nexus.portal_aether" ||
+        target.id === "interact.nexus.portal_solmara" ||
+        target.id === "interact.nexus.portal_nymora"
+      ) {
+        audioManager.playInteract();
+        let newlyRecorded = false;
+        if (target.loreId) {
+          const lore = getLoreById(target.loreId);
+          if (lore) {
+            newlyRecorded = player.recordDiscovery({
+              discoveryId: lore.discoveryId,
+              discoveryType: "lore",
+              regionId,
+              title: lore.title,
+              subtitle: "Archival Record Unlocked",
+              discoveredAt: nowIso,
+            });
+            if (newlyRecorded) {
+              audioManager.playDiscovery();
+              ui.showDiscoveryToast({
+                discoveryId: lore.discoveryId,
+                discoveryType: "lore",
+                regionId,
+                title: lore.title,
+                subtitle: "Recorded in Memories",
+                discoveredAt: nowIso,
+              });
+              saveService.scheduleSave(
+                player.toSaveData({
+                  position: [playerRuntimeRef.x, playerRuntimeRef.y + 1, playerRuntimeRef.z],
+                  rotation: playerRuntimeRef.yaw,
+                }),
+                true,
+              );
+            }
+          }
+        }
+        ui.openInspectOverlay({
+          eyebrow: "Portal Grounds · Sealed Passage",
+          title: target.inspectTitle ?? target.label,
+          badge: newlyRecorded ? "New Record · Four Silent Thresholds" : undefined,
+          body: [target.inspectBody ?? "A dormant stone archway sealed beyond The Great Silence."],
+        });
+        return;
+      }
+
+      // 9. Standard Inspect / Lore Inscription / Landmark Study
       audioManager.playInteract();
 
       let newlyDiscovered = false;
@@ -380,32 +495,6 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
           );
           return;
         }
-      }
-
-      if (target.id === "interact.nexus.world_tree") {
-        const hasSigil = player.hasArtifact("artifact.verdant_sigil");
-        const shrineOn = Boolean(player.regionStates["region.verdant_hollow"]?.shrineActivated);
-        ui.openInspectOverlay({
-          eyebrow: shrineOn
-            ? "The World Tree · Radiant"
-            : hasSigil
-              ? "The World Tree · Stirring"
-              : "The World Tree · Dormant",
-          title: "Heart of The Nexus",
-          body: shrineOn
-            ? [
-                "Emerald-gold currents pulse brightly along the World Tree's trunk and crown. The first branch—Verdant Hollow—now sings cleanly across the ancient network.",
-                "Though four outer portals still sleep beyond The Great Silence, the canopy remembers its purpose.",
-              ]
-            : hasSigil
-              ? [
-                  "The Verdant Sigil warms in your pack as golden blossoms awaken high in the canopy. Returning to awaken the Whispering Shrine will complete Verdant Hollow's resonance.",
-                ]
-              : [
-                  "Ancient bark veined with pale golden channels hums faintly beneath your hand. Step through the emerald northern portal to explore Verdant Hollow and recover its lost sigil.",
-                ],
-        });
-        return;
       }
 
       ui.openInspectOverlay({

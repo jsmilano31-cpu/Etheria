@@ -12,6 +12,7 @@ export const INTERACTABLES: InteractableDefinition[] = [
     range: 4.4,
     priority: 2,
     discoveryId: "discovery.nexus.world_tree",
+    loreId: "lore.world_tree_canticle",
     inspectTitle: "The World Tree",
     inspectBody:
       "Ancient bark veined with pale golden channels hums softly beneath your hand. Its towering canopy connects every realm of Etheria—waiting for lost sigils to restore its light.",
@@ -77,6 +78,7 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [13, 1.2, -12],
     range: 3.8,
     priority: 1,
+    loreId: "lore.sealed_gates_elegy",
     inspectTitle: "Aether Peaks — Sealed Passage",
     inspectBody:
       "Wind-etched stone depicts floating islands suspended above pale clouds. The archway remains dormant—awaiting future awakenings beyond the current frontier.",
@@ -91,6 +93,7 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [18, 1.2, -3],
     range: 3.8,
     priority: 1,
+    loreId: "lore.sealed_gates_elegy",
     inspectTitle: "Solmara — Sealed Passage",
     inspectBody:
       "Warm ochre sandstone frames a silent arch dusted with pale sand. The buried cities of Solmara lie unreachable for now.",
@@ -105,6 +108,7 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [-18, 1.2, -3],
     range: 3.8,
     priority: 1,
+    loreId: "lore.sealed_gates_elegy",
     inspectTitle: "Nymora — Sealed Passage",
     inspectBody:
       "Tide-carved coral reliefs shimmer faintly along this sealed gate. The sunken temples of Nymora sleep beneath deep waters.",
@@ -148,6 +152,8 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [11.5, 0.3, 15.6],
     range: 3.8,
     priority: 2,
+    discoveryId: "discovery.lore.riverside_departure",
+    loreId: "lore.riverside_departure",
     inspectTitle: "Forgotten Stream Crossing",
     inspectBody:
       "A hand-carved wooden canoe rests neatly tied beside the mossy reeds with its paddle still tucked inside—left behind without haste when the forest fell silent.",
@@ -162,7 +168,9 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [-15.5, 0.9, 6.8],
     range: 4.8,
     priority: 2,
-    clueIds: ["clue.hamlet_symbol"],
+    discoveryId: "discovery.lore.watermill_tally",
+    loreId: "lore.watermill_tally",
+    clueIds: ["clue.watermill_triad", "clue.hamlet_symbol"],
     inspectTitle: "The Turning Mill Wheel",
     inspectBody:
       "Though the hamlet has stood empty for generations, the hollow's clear stream still turns the timber wheel slowly against mossy stone. Carved above the beam is the same branching triad seen on the Whispering Shrine.",
@@ -177,7 +185,9 @@ export const INTERACTABLES: InteractableDefinition[] = [
     position: [-19.0, 1.2, -24.0],
     range: 4.4,
     priority: 2,
-    clueIds: ["clue.shrine_symbol"],
+    discoveryId: "discovery.lore.sunken_colossus_visage",
+    loreId: "lore.sunken_colossus_visage",
+    clueIds: ["clue.colossus_alignment", "clue.shrine_symbol"],
     inspectTitle: "Remnant of an Earlier Age",
     inspectBody:
       "Half-buried in moss and violet wildflowers, a colossal carved stone visage gazes quietly toward the Whispering Shrine—predating even the timber cottages of the Abandoned Hamlet.",

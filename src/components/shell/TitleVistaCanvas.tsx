@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import * as THREE from "three";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
 import { SkyDome } from "@/game/environment/SkyAtmosphere";
+import { WorldTreeSilhouette } from "@/game/environment/WorldTreeMonument";
 import { detectWebGLSupport } from "@/lib/webgl";
 
 function VistaScene() {
@@ -66,29 +67,10 @@ function VistaScene() {
           <meshStandardMaterial color="#233d38" roughness={0.9} flatShading />
         </mesh>
 
-        {/* Multi-tiered World Tree silhouette */}
-        <mesh position={[0, 2.2, 0]}>
-          <cylinderGeometry args={[0.45, 0.95, 3.8, 7]} />
-          <meshStandardMaterial color="#3c342e" roughness={0.9} flatShading />
-        </mesh>
-        <mesh position={[0, 4.6, 0]}>
-          <icosahedronGeometry args={[2.15, 1]} />
-          <meshStandardMaterial
-            color="#266454"
-            emissive="#1a5848"
-            emissiveIntensity={0.5}
-            roughness={0.82}
-            flatShading
-          />
-        </mesh>
-        <mesh position={[-1.4, 3.9, 0.9]}>
-          <dodecahedronGeometry args={[1.15, 0]} />
-          <meshStandardMaterial color="#2f7460" roughness={0.84} flatShading />
-        </mesh>
-        <mesh position={[1.5, 4.0, -0.8]}>
-          <dodecahedronGeometry args={[1.2, 0]} />
-          <meshStandardMaterial color="#2b6d5a" roughness={0.84} flatShading />
-        </mesh>
+        {/* Sculpted multi-tiered World Tree silhouette matching The Nexus centerpiece */}
+        <group position={[0, 0.42, 0]}>
+          <WorldTreeSilhouette scale={0.38} />
+        </group>
 
         {/* Orbiting golden & emerald rings */}
         <mesh ref={ringRef} position={[0, 3.5, 0]} rotation={[Math.PI / 2.3, 0.2, 0]}>

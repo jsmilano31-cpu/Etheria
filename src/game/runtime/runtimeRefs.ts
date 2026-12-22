@@ -20,6 +20,8 @@ export interface PlayerRuntimeTransform {
   locomotion: PlayerLocomotionState;
   interactAnimUntil: number;
   inspectAnimUntil: number;
+  turnRate: number;
+  landImpactTime: number;
 }
 
 export const playerRuntimeRef: PlayerRuntimeTransform = {
@@ -37,6 +39,8 @@ export const playerRuntimeRef: PlayerRuntimeTransform = {
   locomotion: "idle",
   interactAnimUntil: 0,
   inspectAnimUntil: 0,
+  turnRate: 0,
+  landImpactTime: -10,
 };
 
 export interface RuntimeDebugMetrics {
@@ -74,4 +78,6 @@ export function resetPlayerRuntimeRef(x: number, y: number, z: number, yaw = Mat
   playerRuntimeRef.locomotion = "idle";
   playerRuntimeRef.interactAnimUntil = 0;
   playerRuntimeRef.inspectAnimUntil = 0;
+  playerRuntimeRef.turnRate = 0;
+  playerRuntimeRef.landImpactTime = -10;
 }

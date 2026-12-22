@@ -237,3 +237,91 @@ export function AbandonedWatermill({
     </group>
   );
 }
+
+/**
+ * Single-draw-call instanced falling woodland leaves drifting down through sunlit clearings.
+ * Adapts smoothly to lighting mood & quality presets.
+ */
+export function CanopyLeafDrift({
+  count = 44,
+  spreadX = 46,
+  spreadZ = 46,
+  color = "#8de0a8",
+}: {
+  count?: number;
+  spreadX?: number;
+  spreadZ?: number;
+  color?: string;
+}) {
+  const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const dummyRef = useRef(new THREE.Object3D());
+
+  const activeCount = qualityPreset === "low" ? Math.max(14, Math.floor(count * 0.45)) : count;
+
+  const leaves = useMemo(
+    () =>
+      Array.from({ length: activeCount }, (_, i) => {
+        const s1 = Math.sin(i * 17.31 + 3.1) * 43758.5453;
+        const s2 = Math.sin(i * 43.17 + 9.4) * 43758.5453;
+        const rx = s1 - Math.floor(s1);
+        const rz = s2 - Math.floor(s2);
+        return {
+          baseX: (rx - 0.5) * spreadX * 2,
+          baseZ: (rz - 0.5) * spreadZ * 2,
+          phase: (i / activeCount) * Math.PI * 2,
+          fallSpeed: 0.48 + ((i * 19) % 7) * 0.08,
+          scale: 0.14 + ((i * 11) % 4) * 0.035,
+        };
+      }),
+    [activeCount, spreadX, spreadZ],
+  );
+
+  const geo = useMemo(() => {
+    const g = new THREE.OctahedronGeometry(0.6, 0);
+    g.scale(1.1, 0.2, 0.55);
+    return g;
+  }, []);
+
+  const mat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.72,
+        flatShading: true,
+      }),
+    [color],
+  );
+
+  useEffect(() => {
+    return () => {
+      geo.dispose();
+      mat.dispose();
+    };
+  }, [geo, mat]);
+
+  useFrame((state) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const t = reducedMotion ? 1.2 : state.clock.elapsedTime;
+    const dummy = dummyRef.current;
+
+    for (let i = 0; i < leaves.length; i++) {
+      const leaf = leaves[i]!;
+      const cycle = (((t * leaf.fallSpeed * 0.1 + leaf.phase / (Math.PI * 2)) % 1) + 1) % 1;
+      const y = 11.5 - cycle * 10.8;
+      const swayX = Math.sin(t * 0.85 + leaf.phase) * 1.4;
+      const swayZ = Math.cos(t * 0.72 + leaf.phase * 1.3) * 1.1;
+
+      dummy.position.set(leaf.baseX + swayX, y, leaf.baseZ + swayZ);
+      dummy.rotation.set(t * 1.4 + leaf.phase, t * 0.9, Math.sin(t * 1.6 + leaf.phase) * 0.8);
+      dummy.scale.setScalar(Math.max(0.001, Math.sin(cycle * Math.PI) * leaf.scale));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  return <instancedMesh ref={meshRef} args={[geo, mat, leaves.length]} frustumCulled={false} />;
+}

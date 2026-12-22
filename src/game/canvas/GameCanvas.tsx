@@ -25,6 +25,7 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
   const qualityPreset = useGameUIStore((state) => state.qualityPreset);
   const lightingMood = useGameUIStore((state) => state.settings.lightingMood);
   const isRegionTransitioning = useGameUIStore((state) => state.isRegionTransitioning);
+  const activeModal = useGameUIStore((state) => state.activeModal);
 
   const manifest = getRegionManifest(currentRegionId);
   const activeFogColor =
@@ -70,7 +71,11 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
 
         <Suspense fallback={null}>
           {/* Keying Physics on currentRegionId guarantees clean Rapier world teardown on region switch */}
-          <Physics key={currentRegionId} gravity={[0, -18, 0]} paused={isRegionTransitioning}>
+          <Physics
+            key={currentRegionId}
+            gravity={[0, -18, 0]}
+            paused={isRegionTransitioning || activeModal !== "none"}
+          >
             {currentRegionId === "region.nexus" ? <NexusRegion /> : null}
             {currentRegionId === "region.verdant_hollow" ? <VerdantHollowRegion /> : null}
 

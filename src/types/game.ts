@@ -113,6 +113,7 @@ export interface LoreEntryDefinition {
   id: string;
   title: string;
   regionId: CanonicalRegionId;
+  locationLabel?: string;
   discoveryId: string;
   category: "memory" | "inscription" | "record";
   excerpt: string;

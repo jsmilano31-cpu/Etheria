@@ -56,3 +56,33 @@
 | **Mossling**      | `creature.mossling`      | Wanderer          | Small curious non-hostile forest creature; hides if approached too quickly and can guide toward points of interest.                                      |
 | **Lumen Moth**    | `creature.lumen_moth`    | Spirit / Wildlife | Small glowing flying creature appearing near ancient structures or dusk, drawing attention toward hidden symbols.                                        |
 | **Root Guardian** | `creature.root_guardian` | Guardian          | Large dormant guardian near Whispering Shrine; non-combat narrative landmark reacting to the Verdant Sigil.                                              |
+
+---
+
+## Mysteries & Archival Records (MVP)
+
+| Thread / Entry                     | Canonical ID                  | Region         | Status     | Summary                                                                                                |
+| ---------------------------------- | ----------------------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| **The Great Silence**              | `mystery.great_silence`       | Multi-region   | `approved` | Core historical mystery tracing why inter-region travel and shrines fell quiet simultaneously.         |
+| **The Dormant Network**            | `mystery.dormant_network`     | Multi-region   | `approved` | Clue web connecting shrine channels, hamlet triads, cave murals, and World Tree resonance.             |
+| **What Watches Over the Quiet?**   | `mystery.silent_guardians`    | Verdant Hollow | `approved` | Connects the pre-hamlet Sunken Stone Colossus, Mosslight Cave mural, Lumen Moths, and Root Guardian.   |
+| **Bark of the Living Conduit**     | `lore.world_tree_canticle`    | The Nexus      | `approved` | Memory recorded when communing with The World Tree—neither wholly botanical nor wholly stone.          |
+| **Four Silent Thresholds**         | `lore.sealed_gates_elegy`     | The Nexus      | `approved` | Archival record unlocked when examining the sealed portals of Aether Peaks, Solmara, or Nymora.        |
+| **The Millwright's Turning Wheel** | `lore.watermill_tally`        | Verdant Hollow | `approved` | Record at the Abandoned Watermill linking its carved triad emblem to Whispering Shrine & the hamlet.   |
+| **Watchers Before the Timber**     | `lore.sunken_colossus_visage` | Verdant Hollow | `approved` | Inscription study of the Sunken Stone Colossus aligned toward Whispering Shrine.                       |
+| **Oar Left in the Reeds**          | `lore.riverside_departure`    | Verdant Hollow | `approved` | Observation of the neatly moored explorer's canoe underscoring the unhurried quiet of the abandonment. |
+
+---
+
+## Mysteries & Archival Records (MVP)
+
+| Thread / Entry                     | Canonical ID                  | Region         | Status     | Summary                                                                                                |
+| ---------------------------------- | ----------------------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| **The Great Silence**              | `mystery.great_silence`       | Multi-region   | `approved` | Core historical mystery tracing why inter-region travel and shrines fell quiet simultaneously.         |
+| **The Dormant Network**            | `mystery.dormant_network`     | Multi-region   | `approved` | Clue web connecting shrine channels, hamlet triads, cave murals, and World Tree resonance.             |
+| **What Watches Over the Quiet?**   | `mystery.silent_guardians`    | Verdant Hollow | `approved` | Connects the pre-hamlet Sunken Stone Colossus, Mosslight Cave mural, Lumen Moths, and Root Guardian.   |
+| **Bark of the Living Conduit**     | `lore.world_tree_canticle`    | The Nexus      | `approved` | Memory recorded when communing with The World Tree—neither wholly botanical nor wholly stone.          |
+| **Four Silent Thresholds**         | `lore.sealed_gates_elegy`     | The Nexus      | `approved` | Archival record unlocked when examining the sealed portals of Aether Peaks, Solmara, or Nymora.        |
+| **The Millwright's Turning Wheel** | `lore.watermill_tally`        | Verdant Hollow | `approved` | Record at the Abandoned Watermill linking its carved triad emblem to Whispering Shrine & the hamlet.   |
+| **Watchers Before the Timber**     | `lore.sunken_colossus_visage` | Verdant Hollow | `approved` | Inscription study of the Sunken Stone Colossus aligned toward Whispering Shrine.                       |
+| **Oar Left in the Reeds**          | `lore.riverside_departure`    | Verdant Hollow | `approved` | Observation of the neatly moored explorer's canoe underscoring the unhurried quiet of the abandonment. |

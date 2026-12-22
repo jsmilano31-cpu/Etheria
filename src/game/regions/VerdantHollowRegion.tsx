@@ -12,6 +12,7 @@ import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
 import { VERDANT_LIGHTING_MOODS } from "@/game/environment/lightingMoods";
 import {
   AbandonedWatermill,
+  CanopyLeafDrift,
   KindlableBrazier,
   SoaringBirds,
   SwayingBanner,
@@ -1104,12 +1105,20 @@ export function VerdantHollowRegion() {
         opacity={mood.sunbeamOpacity * 0.8}
       />
 
-      {/* Soaring woodland birds gliding high above the forest canopy */}
+      {/* Soaring woodland birds & mood-tinted drifting canopy leaves */}
       <SoaringBirds
         count={10}
         center={[0, 21, 0]}
         radius={40}
         color={lightingMood === "twilight" ? "#a6d2dc" : "#e3efe8"}
+      />
+      <CanopyLeafDrift
+        count={46}
+        spreadX={46}
+        spreadZ={46}
+        color={
+          lightingMood === "dusk" ? "#e8b468" : lightingMood === "twilight" ? "#6ce6d4" : "#8ce09e"
+        }
       />
 
       {/* Drifting sunlit pollen + glowing teal motes near cave & shrine */}
@@ -1148,6 +1157,35 @@ export function VerdantHollowRegion() {
 
       {/* ======================== LANDMARK 1: ARRIVAL GLADE ======================== */}
       <group position={[0, gladeY, 42]}>
+        {/* Flanking sentinel ancient trees framing the glade entry with gnarled mossy roots */}
+        {[-9.2, 9.2].map((gx, idx) => (
+          <group key={`glade-guardian-tree-${idx}`} position={[gx, -0.2, -3.5]}>
+            <SafeGLTFModel
+              url={MODEL_PATHS.nature.treeFat}
+              scale={6.2}
+              tint="#7bb88e"
+              collider={{ shape: "cylinder", radius: 0.19, halfHeight: 0.55 }}
+            />
+            {[0, 1, 2].map((rIdx) => {
+              const ra = (rIdx / 3) * Math.PI * 2 + idx * 0.6;
+              return (
+                <mesh
+                  key={`root-flare-${rIdx}`}
+                  position={[Math.cos(ra) * 1.15, 0.55, Math.sin(ra) * 1.15]}
+                  rotation={[Math.sin(ra) * 0.6, -ra, -Math.cos(ra) * 0.6]}
+                  castShadow
+                >
+                  <cylinderGeometry args={[0.14, 0.34, 1.9, 5]} />
+                  <meshStandardMaterial color="#463a2e" roughness={0.92} flatShading />
+                </mesh>
+              );
+            })}
+            <mesh position={[idx === 0 ? 1.4 : -1.4, 4.2, 0.6]}>
+              <coneGeometry args={[0.12, 1.5, 5]} />
+              <meshStandardMaterial color="#3c825a" roughness={0.85} flatShading />
+            </mesh>
+          </group>
+        ))}
         <SafeGLTFModel
           url={MODEL_PATHS.nature.campfireStones}
           position={[4.2, 0, 1.5]}
