@@ -37,18 +37,25 @@ export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 export function parsePublicEnv(raw: Record<string, string | undefined>): PublicEnv {
+  const isProdDeploy =
+    raw.NEXT_PUBLIC_VERCEL_ENV === "production" || raw.VERCEL_ENV === "production";
+  const vercelHost = isProdDeploy
+    ? (raw.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ??
+      raw.VERCEL_PROJECT_PRODUCTION_URL ??
+      raw.NEXT_PUBLIC_VERCEL_URL ??
+      raw.VERCEL_URL)
+    : (raw.NEXT_PUBLIC_VERCEL_URL ?? raw.VERCEL_URL);
+
   const resolvedSiteUrl =
     raw.NEXT_PUBLIC_SITE_URL && raw.NEXT_PUBLIC_SITE_URL.trim().length > 0
       ? raw.NEXT_PUBLIC_SITE_URL
-      : (normalizeVercelUrl(raw.NEXT_PUBLIC_VERCEL_URL ?? raw.VERCEL_URL) ??
-        "http://localhost:3000");
+      : (normalizeVercelUrl(vercelHost) ?? "http://localhost:3000");
 
+  const rawVercelEnv = raw.NEXT_PUBLIC_VERCEL_ENV ?? raw.VERCEL_ENV;
   const resolvedAppEnv =
     raw.NEXT_PUBLIC_APP_ENV ??
-    (raw.NEXT_PUBLIC_VERCEL_ENV === "production" ||
-    raw.NEXT_PUBLIC_VERCEL_ENV === "preview" ||
-    raw.NEXT_PUBLIC_VERCEL_ENV === "development"
-      ? raw.NEXT_PUBLIC_VERCEL_ENV
+    (rawVercelEnv === "production" || rawVercelEnv === "preview" || rawVercelEnv === "development"
+      ? rawVercelEnv
       : undefined);
 
   const result = publicEnvSchema.safeParse({
@@ -86,9 +93,14 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_ENABLE_DEBUG: process.env.NEXT_PUBLIC_ENABLE_DEBUG,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL:
+      process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL,
     NEXT_PUBLIC_VERCEL_URL: process.env.NEXT_PUBLIC_VERCEL_URL,
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
+    VERCEL_PROJECT_PRODUCTION_URL:
+      typeof window === "undefined" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : undefined,
     VERCEL_URL: typeof window === "undefined" ? process.env.VERCEL_URL : undefined,
+    VERCEL_ENV: typeof window === "undefined" ? process.env.VERCEL_ENV : undefined,
   });
 
   return cachedPublicEnv;
@@ -107,9 +119,13 @@ export function getServerEnv(): ServerEnv {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_ENABLE_DEBUG: process.env.NEXT_PUBLIC_ENABLE_DEBUG,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL:
+      process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL,
     NEXT_PUBLIC_VERCEL_URL: process.env.NEXT_PUBLIC_VERCEL_URL,
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
+    VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     VERCEL_URL: process.env.VERCEL_URL,
+    VERCEL_ENV: process.env.VERCEL_ENV,
   });
 }
 

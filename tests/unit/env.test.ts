@@ -45,13 +45,22 @@ describe("environment validation", () => {
   });
 
   it("automatically resolves Vercel deployment URLs when NEXT_PUBLIC_SITE_URL is unset", () => {
-    const env = parsePublicEnv({
+    const previewEnv = parsePublicEnv({
       NEXT_PUBLIC_VERCEL_URL: "etheria-preview-123.vercel.app",
       NEXT_PUBLIC_VERCEL_ENV: "preview",
     });
 
-    expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://etheria-preview-123.vercel.app");
-    expect(env.NEXT_PUBLIC_APP_ENV).toBe("preview");
+    expect(previewEnv.NEXT_PUBLIC_SITE_URL).toBe("https://etheria-preview-123.vercel.app");
+    expect(previewEnv.NEXT_PUBLIC_APP_ENV).toBe("preview");
+
+    const prodEnv = parsePublicEnv({
+      VERCEL_ENV: "production",
+      VERCEL_PROJECT_PRODUCTION_URL: "etheria.vercel.app",
+      VERCEL_URL: "etheria-hash123.vercel.app",
+    });
+
+    expect(prodEnv.NEXT_PUBLIC_SITE_URL).toBe("https://etheria.vercel.app");
+    expect(prodEnv.NEXT_PUBLIC_APP_ENV).toBe("production");
   });
 
   it("blocks getServerEnv() when called inside a browser runtime", () => {
