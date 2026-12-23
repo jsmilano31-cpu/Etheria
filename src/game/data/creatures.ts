@@ -52,21 +52,21 @@ export const CREATURES: CreatureDefinition[] = [
     name: "Root Guardian",
     creatureClass: "Guardian",
     regionId: "region.verdant_hollow",
-    habitat: "Whispering Shrine Sanctuary",
-    homePosition: [-7.2, 0, -20.5],
-    wanderRadius: 0,
-    observeRadius: 15,
+    habitat: "Whispering Shrine & Northern Forest Glades",
+    homePosition: [-9.5, 0, -18.5],
+    wanderRadius: 24,
+    observeRadius: 12,
     fleeRadius: 0,
-    moveSpeed: 0,
+    moveSpeed: 1.55,
     shortDescription:
-      "A towering stone-and-root sentinel resting quietly beside the Whispering Shrine.",
+      "A towering stone-and-root sentinel roaming quietly across the ancient glades of Verdant Hollow.",
     stageNotes: {
       observed:
-        "An immense, motionless figure of weathered monolith stone bound in ancient living roots stands vigil by the shrine.",
+        "An immense figure of weathered monolith stone bound in living roots patrols the clearings around Whispering Shrine with unhurried, rhythmic footsteps.",
       documented:
-        "Neither hostile nor crumbling; moss grows harmoniously over its shoulders while dormant runes remain carved into its chest plate.",
+        "Neither hostile nor crumbling; moss grows harmoniously over its shoulders while dormant runes remain carved into its chest plate. It pauses respectfully to observe calm travelers before continuing its rounds.",
       understood:
-        "Upon witnessing the Verdant Sigil, the Root Guardian stirs with emerald-gold light and bows in quiet recognition—acknowledging a traveler able to rekindle the old network.",
+        "Upon witnessing the Verdant Sigil, the Root Guardian stirs with emerald-gold light and bows in quiet recognition—then resumes its vigil across Verdant Hollow carrying the glow of the rekindled network.",
     },
     canonStatus: "approved",
   },

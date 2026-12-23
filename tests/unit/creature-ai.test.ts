@@ -32,24 +32,56 @@ describe("Creature finite-state AI", () => {
     expect(fled.enteredState).toBe("Flee");
   });
 
-  it("awakens Root Guardian into SpecialReaction when Verdant Sigil is obtained", () => {
+  it("roams Root Guardian along Verdant Hollow waypoints, pauses to observe, resumes, and awakens for Verdant Sigil", () => {
     const guardian = getCreatureById("creature.root_guardian")!;
-    const snap = createInitialCreatureSnapshot(guardian);
+    let snap = createInitialCreatureSnapshot(guardian);
+    const startX = snap.x;
+    const startZ = snap.z;
 
-    const dormant = stepCreatureAI(guardian, snap, {
+    // Far from player -> actively patrols along its Verdant Hollow woodland loop
+    for (let i = 0; i < 6; i++) {
+      const res = stepCreatureAI(guardian, snap, {
+        dt: 0.5,
+        playerX: 40,
+        playerZ: 40,
+        playerSprinting: false,
+        hasVerdantSigil: false,
+        shrineActivated: false,
+      });
+      snap = res.next;
+    }
+    expect(snap.state).toBe("Wander");
+    expect(Math.hypot(snap.x - startX, snap.z - startZ)).toBeGreaterThan(2.0);
+
+    // Player calmly approaches -> pauses respectfully in ObservePlayer, then resumes Wander after ~4s
+    const observed = stepCreatureAI(guardian, snap, {
       dt: 0.5,
-      playerX: guardian.homePosition[0] + 25,
-      playerZ: guardian.homePosition[2],
+      playerX: snap.x + 5,
+      playerZ: snap.z,
       playerSprinting: false,
       hasVerdantSigil: false,
       shrineActivated: false,
     });
-    expect(dormant.next.state).toBe("Idle");
+    expect(observed.next.state).toBe("ObservePlayer");
+    snap = observed.next;
 
-    const awakened = stepCreatureAI(guardian, dormant.next, {
+    for (let i = 0; i < 9; i++) {
+      snap = stepCreatureAI(guardian, snap, {
+        dt: 0.5,
+        playerX: snap.x + 5,
+        playerZ: snap.z,
+        playerSprinting: false,
+        hasVerdantSigil: false,
+        shrineActivated: false,
+      }).next;
+    }
+    expect(snap.state).toBe("Wander");
+
+    // Obtaining Verdant Sigil triggers SpecialReaction recognition bow when traveler is near
+    const awakened = stepCreatureAI(guardian, snap, {
       dt: 0.5,
-      playerX: guardian.homePosition[0] + 5,
-      playerZ: guardian.homePosition[2],
+      playerX: snap.x + 5,
+      playerZ: snap.z,
       playerSprinting: false,
       hasVerdantSigil: true,
       shrineActivated: false,

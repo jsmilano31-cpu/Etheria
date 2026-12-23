@@ -8,7 +8,10 @@ import { MODEL_PATHS } from "@/game/assets/assetCatalog";
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
 import { FloatingMotes } from "@/game/environment/AtmosphericEffects";
 import { FloatingIslandMesh } from "@/game/environment/FloatingIslandMesh";
+import { FollowSunLight } from "@/game/environment/FollowSunLight";
 import { SoaringBirds, SwayingBanner } from "@/game/environment/LivingWorldEffects";
+import { NexusPathwayNetwork } from "@/game/environment/NexusPathwayNetwork";
+import { ObservatoryLeyLines } from "@/game/environment/ObservatoryLeyLines";
 import { PortalVortex } from "@/game/environment/PortalVortex";
 import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyAtmosphere";
 import { getTerrainHeight } from "@/game/environment/terrain";
@@ -102,12 +105,21 @@ function DistantFloatingArchipelago() {
     depth: number;
     hasSpire?: boolean;
     accent?: string;
+    grassColor?: string;
   }[] = [
+    {
+      pos: [0, 2.5, -66],
+      radius: 9.2,
+      depth: 12,
+      hasSpire: true,
+      accent: "#62f2c3",
+      grassColor: "#2d6d50",
+    }, // Distant Verdant Hollow horizon emerald isle
     { pos: [-46, 5, -36], radius: 7.5, depth: 11, hasSpire: true, accent: "#62f2c3" },
-    { pos: [50, 9, -32], radius: 8.5, depth: 13, hasSpire: true, accent: "#7ad6f5" },
-    { pos: [2, 16, -64], radius: 6.5, depth: 17, hasSpire: true, accent: "#d6b779" }, // Distant Shattered Expanse spire
-    { pos: [-56, -4, 16], radius: 6.2, depth: 9 },
-    { pos: [52, 2, 24], radius: 5.5, depth: 8.5 },
+    { pos: [50, 9, -32], radius: 8.5, depth: 13, hasSpire: true, accent: "#7ad6f5" }, // Aether Peaks sky spire
+    { pos: [2, 16, -64], radius: 6.5, depth: 17, hasSpire: true, accent: "#c292f2" }, // Distant Shattered Expanse spire
+    { pos: [-54, -4, 16], radius: 6.5, depth: 9.5, hasSpire: true, accent: "#4ec4d8" }, // Nymora horizon spire
+    { pos: [52, 2, 22], radius: 6.2, depth: 9.2, hasSpire: true, accent: "#e8b86b" }, // Solmara horizon spire
     { pos: [-26, 12, -56], radius: 4.2, depth: 7 },
     { pos: [30, 14, -52], radius: 4.8, depth: 8 },
   ];
@@ -121,7 +133,7 @@ function DistantFloatingArchipelago() {
             variant="spire"
             position={[0, -isl.depth * 0.45, 0]}
             scale={[isl.radius, isl.depth * 0.55, isl.radius]}
-            grassColor="#264e44"
+            grassColor={isl.grassColor ?? "#264e44"}
             rockColor="#21363c"
             rockEmissive="#0d2024"
             rockEmissiveIntensity={0.22}
@@ -149,41 +161,9 @@ function DistantFloatingArchipelago() {
   );
 }
 
-/**
- * Inlaid glowing floor rune lines connecting the central World Tree to key Nexus landmarks.
- */
-function NexusRuneWalkways({ awakened }: { awakened: boolean }) {
-  const color = awakened ? "#62f2c3" : "#d6b779";
-  const intensity = awakened ? 1.25 : 0.55;
-
-  const rays: { pos: [number, number, number]; length: number; rotY: number }[] = [
-    { pos: [0, 0.09, -11.5], length: 9.0, rotY: 0 }, // North to Verdant Hollow Portal
-    { pos: [0, 0.09, 11.5], length: 8.5, rotY: 0 }, // South to Arrival Terrace
-    { pos: [-9.5, 0.09, 3.6], length: 8.8, rotY: -Math.PI / 2.25 }, // West to Archive
-    { pos: [9.5, 0.09, 3.6], length: 8.8, rotY: Math.PI / 2.25 }, // East to Traveler's Rest
-  ];
-
-  return (
-    <group>
-      {rays.map((ray, i) => (
-        <mesh key={`walkway-rune-${i}`} position={ray.pos} rotation={[-Math.PI / 2, 0, ray.rotY]}>
-          <planeGeometry args={[0.26, ray.length]} />
-          <meshStandardMaterial
-            color={color}
-            emissive={color}
-            emissiveIntensity={intensity}
-            transparent
-            opacity={0.48}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 export function NexusRegion() {
   const qualityPreset = useGameUIStore((state) => state.qualityPreset);
+  const castShadows = qualityPreset !== "low";
   const hasVerdantSigil = usePlayerStore((state) =>
     Boolean(state.artifacts["artifact.verdant_sigil"]),
   );
@@ -212,7 +192,8 @@ export function NexusRegion() {
       />
 
       <TerrainMesh regionId="region.nexus" />
-      <NexusRuneWalkways awakened={hasVerdantSigil || shrineActivated} />
+      <NexusPathwayNetwork awakened={hasVerdantSigil || shrineActivated} />
+      <ObservatoryLeyLines awakened={hasVerdantSigil || shrineActivated} />
 
       {/* Sculpted rocky floating island underside & crystalline anchor core */}
       <mesh position={[0, -9.5, 0]} rotation={[Math.PI, 0, 0]}>
@@ -231,23 +212,16 @@ export function NexusRegion() {
 
       <DistantFloatingArchipelago />
 
-      {/* Ethereal twilight sanctuary lighting */}
-      <ambientLight intensity={0.58} color="#c2e8e2" />
+      {/* Ethereal twilight sanctuary lighting with texel-snapped player-following crisp shadows */}
+      <ambientLight intensity={0.56} color="#c2e8e2" />
       <hemisphereLight args={["#85cfc9", "#1d2c26", 0.78]} />
-      <directionalLight
-        position={[22, 34, 16]}
-        intensity={1.65}
+      <FollowSunLight
+        sunOffset={[22, 34, 16]}
+        intensity={1.72}
         color="#ffe4b5"
-        castShadow={qualityPreset !== "low"}
-        shadow-mapSize-width={qualityPreset === "high" ? 2048 : 1024}
-        shadow-mapSize-height={qualityPreset === "high" ? 2048 : 1024}
-        shadow-camera-near={4}
-        shadow-camera-far={95}
-        shadow-camera-left={-32}
-        shadow-camera-right={32}
-        shadow-camera-top={32}
-        shadow-camera-bottom={-32}
-        shadow-bias={-0.0005}
+        shadowExtent={28}
+        shadowNear={4}
+        shadowFar={115}
       />
 
       {/* Soft ethereal light shaft descending on the World Tree */}
@@ -277,15 +251,15 @@ export function NexusRegion() {
       {/* ======================== 1. THE WORLD TREE ======================== */}
       <WorldTreeMonument awakened={hasVerdantSigil} shrineAwakened={shrineActivated} />
 
-      {/* Ceremonial swaying banners framing the northern walk toward Verdant Hollow */}
+      {/* Ceremonial swaying banners framing the northern flagstone promenade toward Verdant Hollow */}
       <SwayingBanner
-        position={[-3.6, getTerrainHeight("region.nexus", -3.6, -10.5), -10.5]}
-        rotationY={0.25}
+        position={[-3.4, getTerrainHeight("region.nexus", -3.4, -12.0), -12.0]}
+        rotationY={0.22}
         scale={2.7}
       />
       <SwayingBanner
-        position={[3.6, getTerrainHeight("region.nexus", 3.6, -10.5), -10.5]}
-        rotationY={-0.25}
+        position={[3.4, getTerrainHeight("region.nexus", 3.4, -12.0), -12.0]}
+        rotationY={-0.22}
         scale={2.7}
       />
 
@@ -353,14 +327,14 @@ export function NexusRegion() {
           scale={2.3}
           tint="#a8b5aa"
           collider={{ shape: "cuboid", halfExtents: [0.38, 0.22, 0.18] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.nature.campfireStones}
           position={[0, 0, 1.6]}
           scale={2.3}
           collider={{ shape: "cylinder", radius: 0.34, halfHeight: 0.2 }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <mesh position={[0, 0.35, 1.6]}>
           <dodecahedronGeometry args={[0.3, 0]} />
@@ -373,7 +347,7 @@ export function NexusRegion() {
           emissive="#f4cf7e"
           emissiveIntensity={0.9}
           collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.nature.tentOpen}
@@ -382,6 +356,7 @@ export function NexusRegion() {
           scale={2.4}
           tint="#96b2a6"
           collider={{ shape: "cuboid", halfExtents: [0.42, 0.3, 0.34] }}
+          castShadow={castShadows}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.nature.logStackLarge}
@@ -390,7 +365,7 @@ export function NexusRegion() {
           scale={2.1}
           tint="#8fa69d"
           collider={{ shape: "cuboid", halfExtents: [0.32, 0.19, 0.35] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <pointLight
           position={[0, 1.2, 1.6]}
@@ -423,7 +398,7 @@ export function NexusRegion() {
           tint="#7a9aa1"
           collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.58 }}
         />
-        {/* Wrought-iron cliffside observatory railings (solid) */}
+        {/* Wrought-iron cliffside observatory railings (solid + shadow casting) */}
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.ironFenceBorder}
           position={[-3.3, 0, -4.1]}
@@ -431,7 +406,7 @@ export function NexusRegion() {
           scale={3.0}
           tint="#6d8c91"
           collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.ironFenceDamaged}
@@ -440,7 +415,7 @@ export function NexusRegion() {
           scale={3.0}
           tint="#6d8c91"
           collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.14] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <SafeGLTFModel
           url={MODEL_PATHS.ruins.ironFenceBorder}
@@ -449,7 +424,7 @@ export function NexusRegion() {
           scale={3.0}
           tint="#6d8c91"
           collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
         <ObservatoryOrrery position={[0, 2.0, 0]} />
       </group>
@@ -514,7 +489,7 @@ export function NexusRegion() {
               emissive="#f0cf88"
               emissiveIntensity={0.85}
               collider={{ shape: "cylinder", radius: 0.16, halfHeight: 0.45 }}
-              castShadow={false}
+              castShadow={castShadows}
             />
           </group>
         );
@@ -537,7 +512,7 @@ export function NexusRegion() {
           scale={3.2}
           tint="#638083"
           collider={{ shape: "cuboid", halfExtents: [0.48, 0.44, 0.12] }}
-          castShadow={false}
+          castShadow={castShadows}
         />
       ))}
       <SafeGLTFModel
@@ -547,7 +522,7 @@ export function NexusRegion() {
         scale={3.8}
         tint="#587474"
         collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.22] }}
-        castShadow={false}
+        castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.stoneWallCurve}
@@ -556,21 +531,25 @@ export function NexusRegion() {
         scale={3.8}
         tint="#587474"
         collider={{ shape: "cuboid", halfExtents: [0.48, 0.45, 0.22] }}
-        castShadow={false}
+        castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.treeDetailedDark}
         position={[-11, getTerrainHeight("region.nexus", -11, 14), 14]}
         scale={4.2}
-        tint="#5ea18c"
+        foliageTint="#3d8c74"
+        barkTint="#6b4d3b"
         collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
+        castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.treeDetailedDark}
         position={[11, getTerrainHeight("region.nexus", 11, 14), 14]}
         scale={4.4}
-        tint="#5ea18c"
+        foliageTint="#3d8c74"
+        barkTint="#6b4d3b"
         collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
+        castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.rockLargeA}
@@ -578,7 +557,7 @@ export function NexusRegion() {
         scale={3.6}
         tint="#5d787a"
         collider={{ shape: "ball", radius: 0.34 }}
-        castShadow={false}
+        castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.rockLargeB}
@@ -586,7 +565,7 @@ export function NexusRegion() {
         scale={3.6}
         tint="#5d787a"
         collider={{ shape: "ball", radius: 0.34 }}
-        castShadow={false}
+        castShadow={castShadows}
       />
     </group>
   );

@@ -12,6 +12,10 @@ export interface SafeGLTFModelProps {
   rotation?: [number, number, number];
   scale?: number | [number, number, number];
   tint?: string;
+  /** Optional material-aware foliage tint applied only to leaf/green materials. */
+  foliageTint?: string;
+  /** Optional material-aware bark tint applied only to wood/bark materials. */
+  barkTint?: string;
   emissive?: string;
   emissiveIntensity?: number;
   roughness?: number;
@@ -61,9 +65,14 @@ function DefaultStylizedFallback() {
   );
 }
 
+const SAFE_FOLIAGE_PATTERN = /leaf|leaves|foliage|green|bush|crown|moss/i;
+const SAFE_BARK_PATTERN = /wood|bark|trunk|log/i;
+
 function GLTFInner({
   url,
   tint,
+  foliageTint,
+  barkTint,
   emissive,
   emissiveIntensity = 0,
   roughness,
@@ -78,6 +87,8 @@ function GLTFInner({
   const clonedScene = useMemo(() => {
     const clone = gltf.scene.clone(true);
     const tintColor = tint ? new THREE.Color(tint) : null;
+    const foliageColor = foliageTint ? new THREE.Color(foliageTint) : null;
+    const barkColor = barkTint ? new THREE.Color(barkTint) : null;
     const emissiveColor = emissive ? new THREE.Color(emissive) : null;
 
     clone.traverse((child) => {
@@ -88,7 +99,12 @@ function GLTFInner({
       const applyMat = (orig: THREE.Material): THREE.Material => {
         const mat = orig.clone();
         if (mat instanceof THREE.MeshStandardMaterial) {
-          if (tintColor) {
+          const matName = orig.name || child.name || "";
+          if (foliageColor && SAFE_FOLIAGE_PATTERN.test(matName)) {
+            mat.color.copy(foliageColor);
+          } else if (barkColor && SAFE_BARK_PATTERN.test(matName)) {
+            mat.color.copy(barkColor);
+          } else if (tintColor) {
             mat.color.multiply(tintColor);
           }
           if (emissiveColor) {
@@ -112,7 +128,17 @@ function GLTFInner({
     });
 
     return clone;
-  }, [gltf.scene, tint, emissive, emissiveIntensity, roughness, castShadow, receiveShadow]);
+  }, [
+    gltf.scene,
+    tint,
+    foliageTint,
+    barkTint,
+    emissive,
+    emissiveIntensity,
+    roughness,
+    castShadow,
+    receiveShadow,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -129,6 +155,8 @@ export function SafeGLTFModel({
   rotation = [0, 0, 0],
   scale = 1,
   tint,
+  foliageTint,
+  barkTint,
   emissive,
   emissiveIntensity,
   roughness,
@@ -150,6 +178,8 @@ export function SafeGLTFModel({
             <GLTFInner
               url={url}
               tint={tint}
+              foliageTint={foliageTint}
+              barkTint={barkTint}
               emissive={emissive}
               emissiveIntensity={emissiveIntensity}
               roughness={roughness}

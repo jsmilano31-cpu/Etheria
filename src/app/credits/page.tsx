@@ -25,8 +25,11 @@ export default function CreditsPage() {
         <p className="mt-3">
           Stylized low-poly environment, ruin, hamlet, castle, and rigged character models sourced
           from <strong>Kenney</strong> (<code>kenney.nl</code>): Nature Kit 2.1, Fantasy Town Kit
-          2.0, Castle Kit 2.0, Graveyard Kit 5.0, and Mini Characters 2.0. Full per-asset
-          documentation is maintained in <code>docs/ASSET_CREDITS.md</code>.
+          2.0, Castle Kit 2.0, Graveyard Kit 5.0, and Mini Characters 2.0; plus stylized fantasy
+          architecture, arched bridge, wooden dock, and weeping willow models by{" "}
+          <strong>Quaternius</strong> and ancient stone archways by <strong>Kay Lousberg</strong>{" "}
+          via Poly Pizza (all CC0 1.0). Full per-asset documentation is maintained in{" "}
+          <code>docs/ASSET_CREDITS.md</code>.
         </p>
       </div>
 

@@ -104,34 +104,139 @@ export function RegionMapModal() {
                     stroke="#3c675d"
                     strokeWidth="0.5"
                   />
+                  {/* Circular Ring Promenade encircling the World Tree dais */}
                   <circle
                     cx="50"
                     cy="50"
-                    r="14"
+                    r="18"
+                    fill="none"
+                    stroke="#587a70"
+                    strokeWidth="2.4"
+                    opacity="0.72"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="11.5"
                     fill="#1c3b35"
                     stroke="#d6b779"
                     strokeWidth="0.45"
-                    opacity="0.8"
+                    opacity="0.85"
                   />
-                  {/* Stone walkways */}
+                  {/* Four smooth slope approaches onto the World Tree dais */}
                   <line
                     x1="50"
-                    y1="18"
+                    y1="32"
                     x2="50"
-                    y2="82"
-                    stroke="#4c6b63"
-                    strokeWidth="2.2"
+                    y2="39"
+                    stroke="#62f2c3"
+                    strokeWidth="1.2"
+                    opacity="0.75"
+                  />
+                  <line
+                    x1="50"
+                    y1="61"
+                    x2="50"
+                    y2="68"
+                    stroke="#d6b779"
+                    strokeWidth="1.2"
+                    opacity="0.7"
+                  />
+                  <line
+                    x1="32"
+                    y1="50"
+                    x2="39"
+                    y2="50"
+                    stroke="#d6b779"
+                    strokeWidth="1.0"
                     opacity="0.6"
                   />
                   <line
-                    x1="22"
-                    y1="58"
-                    x2="78"
-                    y2="58"
-                    stroke="#4c6b63"
-                    strokeWidth="1.8"
-                    opacity="0.55"
+                    x1="61"
+                    y1="50"
+                    x2="68"
+                    y2="50"
+                    stroke="#d6b779"
+                    strokeWidth="1.0"
+                    opacity="0.6"
                   />
+                  {/* Eight radiant sanctuary stone walkways to all 4 portals & 4 landmarks */}
+                  <line
+                    x1="50"
+                    y1="32"
+                    x2="50"
+                    y2="21"
+                    stroke="#62f2c3"
+                    strokeWidth="2.0"
+                    opacity="0.82"
+                  />
+                  <line
+                    x1="50"
+                    y1="68"
+                    x2="50"
+                    y2="79"
+                    stroke="#6c8d82"
+                    strokeWidth="2.0"
+                    opacity="0.72"
+                  />
+                  <line
+                    x1="63"
+                    y1="37"
+                    x2="71"
+                    y2="30"
+                    stroke="#7ad6f5"
+                    strokeWidth="1.4"
+                    opacity="0.58"
+                  />
+                  <line
+                    x1="68"
+                    y1="47"
+                    x2="80"
+                    y2="45"
+                    stroke="#e8b86b"
+                    strokeWidth="1.4"
+                    opacity="0.58"
+                  />
+                  <line
+                    x1="32"
+                    y1="47"
+                    x2="20"
+                    y2="45"
+                    stroke="#4ec4d8"
+                    strokeWidth="1.4"
+                    opacity="0.58"
+                  />
+                  <line
+                    x1="37"
+                    y1="37"
+                    x2="28"
+                    y2="28"
+                    stroke="#8adbd4"
+                    strokeWidth="1.5"
+                    opacity="0.62"
+                  />
+                  <line
+                    x1="34"
+                    y1="56"
+                    x2="26"
+                    y2="59"
+                    stroke="#d6b779"
+                    strokeWidth="1.6"
+                    opacity="0.65"
+                  />
+                  <line
+                    x1="66"
+                    y1="56"
+                    x2="74"
+                    y2="59"
+                    stroke="#d6b779"
+                    strokeWidth="1.6"
+                    opacity="0.65"
+                  />
+                  {/* Sealed realm portal threshold markers */}
+                  <circle cx="71.5" cy="29.5" r="1.4" fill="#7ad6f5" opacity="0.75" />
+                  <circle cx="80.5" cy="45" r="1.4" fill="#e8b86b" opacity="0.75" />
+                  <circle cx="19.5" cy="45" r="1.4" fill="#4ec4d8" opacity="0.75" />
                 </>
               ) : (
                 <>

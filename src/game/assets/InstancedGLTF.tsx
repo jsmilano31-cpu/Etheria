@@ -15,6 +15,15 @@ interface InstancedGLTFProps {
   url: string;
   instances: InstanceTransform[];
   tint?: string;
+  /** Material-aware tint applied only to foliage/leaf materials (preserves warm wood bark). */
+  foliageTint?: string;
+  /** Material-aware tint applied only to wood/bark materials. */
+  barkTint?: string;
+  /** Optional subtle self-illumination applied to foliage materials for sunlit canopy bounce. */
+  foliageEmissive?: string;
+  foliageEmissiveIntensity?: number;
+  /** Deterministic per-instance foliage brightness/hue variation strength (0..0.25). */
+  colorVariation?: number;
   emissive?: string;
   emissiveIntensity?: number;
   roughness?: number;
@@ -44,12 +53,21 @@ interface ExtractedPart {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   localMatrix: THREE.Matrix4;
+  isFoliage: boolean;
 }
+
+const FOLIAGE_MAT_PATTERN = /leaf|leaves|foliage|green|bush|crown|moss/i;
+const BARK_MAT_PATTERN = /wood|bark|trunk|log/i;
 
 function InstancedGLTFInner({
   url,
   instances,
   tint,
+  foliageTint,
+  barkTint,
+  foliageEmissive,
+  foliageEmissiveIntensity = 0,
+  colorVariation = 0,
   emissive,
   emissiveIntensity = 0,
   roughness,
@@ -62,6 +80,9 @@ function InstancedGLTFInner({
     gltf.scene.updateMatrixWorld(true);
     const extracted: ExtractedPart[] = [];
     const tintColor = tint ? new THREE.Color(tint) : null;
+    const foliageColor = foliageTint ? new THREE.Color(foliageTint) : null;
+    const barkColor = barkTint ? new THREE.Color(barkTint) : null;
+    const foliageEmissiveColor = foliageEmissive ? new THREE.Color(foliageEmissive) : null;
     const emissiveColor = emissive ? new THREE.Color(emissive) : null;
 
     gltf.scene.traverse((child) => {
@@ -69,10 +90,24 @@ function InstancedGLTFInner({
       const baseMat = Array.isArray(child.material) ? child.material[0] : child.material;
       if (!baseMat) return;
 
+      const matName = baseMat.name || child.name || "";
+      const isFoliage = FOLIAGE_MAT_PATTERN.test(matName);
+      const isBark = BARK_MAT_PATTERN.test(matName);
+
       const mat = baseMat.clone();
       if (mat instanceof THREE.MeshStandardMaterial) {
-        if (tintColor) mat.color.multiply(tintColor);
-        if (emissiveColor) {
+        if (isFoliage && foliageColor) {
+          mat.color.copy(foliageColor);
+        } else if (isBark && barkColor) {
+          mat.color.copy(barkColor);
+        } else if (tintColor) {
+          mat.color.multiply(tintColor);
+        }
+
+        if (isFoliage && foliageEmissiveColor) {
+          mat.emissive.copy(foliageEmissiveColor);
+          mat.emissiveIntensity = foliageEmissiveIntensity;
+        } else if (emissiveColor) {
           mat.emissive.copy(emissiveColor);
           mat.emissiveIntensity = emissiveIntensity;
         }
@@ -85,11 +120,22 @@ function InstancedGLTFInner({
         geometry: child.geometry.clone(),
         material: mat,
         localMatrix: child.matrixWorld.clone(),
+        isFoliage,
       });
     });
 
     return extracted;
-  }, [gltf.scene, tint, emissive, emissiveIntensity, roughness]);
+  }, [
+    gltf.scene,
+    tint,
+    foliageTint,
+    barkTint,
+    foliageEmissive,
+    foliageEmissiveIntensity,
+    emissive,
+    emissiveIntensity,
+    roughness,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -109,6 +155,7 @@ function InstancedGLTFInner({
           key={`${url}-part-${idx}`}
           part={part}
           instances={instances}
+          colorVariation={colorVariation}
           castShadow={castShadow}
           receiveShadow={receiveShadow}
         />
@@ -120,11 +167,13 @@ function InstancedGLTFInner({
 function InstancedPart({
   part,
   instances,
+  colorVariation,
   castShadow,
   receiveShadow,
 }: {
   part: ExtractedPart;
   instances: InstanceTransform[];
+  colorVariation: number;
   castShadow: boolean;
   receiveShadow: boolean;
 }) {
@@ -136,6 +185,7 @@ function InstancedPart({
 
     const dummy = new THREE.Object3D();
     const combined = new THREE.Matrix4();
+    const color = new THREE.Color();
 
     for (let i = 0; i < instances.length; i++) {
       const item = instances[i]!;
@@ -155,11 +205,24 @@ function InstancedPart({
       dummy.updateMatrix();
       combined.multiplyMatrices(dummy.matrix, part.localMatrix);
       mesh.setMatrixAt(i, combined);
+
+      if (colorVariation > 0 && part.isFoliage) {
+        const seed = Math.sin(i * 19.31 + item.position[0] * 0.73 + item.position[2] * 0.41);
+        const lum = 1 + seed * colorVariation;
+        const warmShift = Math.cos(i * 7.13) * colorVariation * 0.35;
+        color.setRGB(
+          THREE.MathUtils.clamp(lum + warmShift, 0.72, 1.24),
+          THREE.MathUtils.clamp(lum + Math.abs(warmShift) * 0.25, 0.78, 1.28),
+          THREE.MathUtils.clamp(lum - warmShift * 0.5, 0.72, 1.2),
+        );
+        mesh.setColorAt(i, color);
+      }
     }
 
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [instances, part.localMatrix]);
+  }, [instances, part.localMatrix, part.isFoliage, colorVariation]);
 
   return (
     <instancedMesh

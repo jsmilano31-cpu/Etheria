@@ -3,21 +3,31 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { getVerdantStreamCenterZ } from "@/game/environment/terrain";
+import {
+  getVerdantBridgeCoords,
+  getVerdantStreamCenterZ,
+  VERDANT_WATER_LEVEL,
+} from "@/game/environment/terrain";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
 const WATER_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
   varying float vWave;
 
   void main() {
     vUv = uv;
     vec3 pos = position;
-    float wave = sin(pos.x * 0.42 + uTime * 1.9) * 0.045 + cos(pos.z * 0.65 - uTime * 1.4) * 0.035;
+    // Gentle East -> West downstream wave propagation
+    float wave =
+      sin(pos.x * 0.48 + uTime * 2.4) * 0.036 +
+      cos(pos.z * 0.72 + pos.x * 0.22 + uTime * 1.8) * 0.026;
     pos.y += wave;
     vWave = wave;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vec4 wp = modelMatrix * vec4(pos, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
@@ -26,39 +36,78 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uShallowColor;
   uniform vec3 uDeepColor;
   uniform vec3 uFoamColor;
+  uniform float uBridgeX;
+  uniform float uMillX;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
   varying float vWave;
 
   void main() {
+    // 0 at river center, 1 at left/right riverbanks
     float edgeDist = abs(vUv.y - 0.5) * 2.0;
-    vec3 base = mix(uDeepColor, uShallowColor, smoothstep(0.15, 0.92, edgeDist));
+    vec3 base = mix(uDeepColor, uShallowColor, smoothstep(0.12, 0.88, edgeDist));
 
-    // Stylized scrolling current shimmer & shore foam bands
-    float streak = sin(vUv.x * 42.0 - uTime * 2.6 + sin(vUv.y * 12.0)) * 0.5 + 0.5;
-    float sparkle = smoothstep(0.82, 0.97, streak) * 0.28;
-    float shoreFoam = smoothstep(0.76, 0.98, edgeDist + vWave * 1.8) * 0.42;
+    // Distinct East -> West downstream flow (increasing x -> decreasing x as uTime increases)
+    float flowU = vWorldPos.x * 0.24 + uTime * 0.92;
+    float flowU2 = vWorldPos.x * 0.42 + uTime * 1.45;
+    float crossV = vUv.y * 10.0;
 
-    vec3 color = base + uFoamColor * (sparkle + shoreFoam);
-    gl_FragColor = vec4(color, 0.84);
+    // Layered stylized current ribbons flowing downstream
+    float ribbonA = sin(flowU * 6.2 + sin(crossV * 1.4 + flowU * 1.1) * 1.6) * 0.5 + 0.5;
+    float ribbonB = sin(flowU2 * 8.5 - cos(crossV * 2.1 - flowU * 0.7) * 1.3) * 0.5 + 0.5;
+    float currentBand = smoothstep(0.68, 0.95, ribbonA * 0.6 + ribbonB * 0.4) * (1.0 - edgeDist * 0.55);
+
+    // Sunlit shimmering caustic sparkles drifting downstream
+    float sparkle = smoothstep(0.86, 0.99, ribbonA * ribbonB) * 0.45;
+
+    // Crisp animated foam hugging both curved riverbanks
+    float shoreNoise = sin(vWorldPos.x * 1.8 + uTime * 2.1) * 0.06;
+    float shoreFoam = smoothstep(0.72, 0.96, edgeDist + shoreNoise + vWave * 1.6) * 0.52;
+
+    // Whitewater turbulence rings under the Oldroot Bridge piers & Abandoned Watermill wheel
+    float distBridge = abs(vWorldPos.x - uBridgeX);
+    float bridgeWake =
+      exp(-distBridge * 0.35) *
+      smoothstep(0.45, 0.92, sin(vWorldPos.x * 3.4 + uTime * 4.2 + crossV) * 0.5 + 0.5) *
+      0.32;
+
+    float distMill = abs(vWorldPos.x - uMillX);
+    float millChurn =
+      exp(-distMill * 0.48) *
+      smoothstep(0.35, 0.9, sin(vWorldPos.x * 4.2 + uTime * 6.0 + crossV * 1.4) * 0.5 + 0.5) *
+      0.65;
+
+    float foam = clamp(currentBand * 0.28 + sparkle + shoreFoam + bridgeWake + millChurn, 0.0, 0.92);
+    vec3 color = mix(base, uFoamColor, foam);
+
+    // Soft bank edge alpha feather so river merges organically into mossy stones
+    float alpha = 0.88 * (1.0 - smoothstep(0.92, 1.0, edgeDist));
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
 /**
- * Custom animated stylized stream meandering across Verdant Hollow.
+ * Custom directional East -> West flowing stylized stream meandering cleanly across
+ * Verdant Hollow's carved riverbed (from the eastern valley under Oldroot Bridge and
+ * past the Moored Canoe straight into the Abandoned Watermill's turning paddlewheel).
  */
 export function StylizedVerdantStream() {
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
   const shaderRef = useRef<THREE.ShaderMaterial>(null);
+  const bridge = useMemo(() => getVerdantBridgeCoords(), []);
 
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(88, 6.6, 56, 4);
+    // Span x from -24.5 (western mill pool) to +48.5 (eastern valley rock source)
+    const length = 73;
+    const width = 7.4;
+    const geo = new THREE.PlaneGeometry(length, width, 104, 12);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
-      const worldX = pos.getX(i) + 18;
+      const worldX = pos.getX(i) + 12; // [-24.5, +48.5]
       const offsetZ = pos.getZ(i);
       const centerZ = getVerdantStreamCenterZ(worldX);
-      pos.setXYZ(i, worldX, -0.32, centerZ + offsetZ);
+      pos.setXYZ(i, worldX, VERDANT_WATER_LEVEL, centerZ + offsetZ);
     }
     geo.computeVertexNormals();
     return geo;
@@ -67,11 +116,13 @@ export function StylizedVerdantStream() {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uShallowColor: { value: new THREE.Color("#4ec8ba") },
-      uDeepColor: { value: new THREE.Color("#1f7476") },
-      uFoamColor: { value: new THREE.Color("#d8fbf2") },
+      uShallowColor: { value: new THREE.Color("#52d4c2") },
+      uDeepColor: { value: new THREE.Color("#1d7378") },
+      uFoamColor: { value: new THREE.Color("#defdf4") },
+      uBridgeX: { value: bridge.x },
+      uMillX: { value: -15.5 },
     }),
-    [],
+    [bridge.x],
   );
 
   useEffect(() => {

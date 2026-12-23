@@ -1,6 +1,6 @@
 # ETHERIA — External Asset Credits & Licensing
 
-All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (2.43 MB total across 94 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (4.32 MB total across 101 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
 
 No Blender installation is required to build, run, or extend this project.
 
@@ -83,6 +83,30 @@ No Blender installation is required to build, run, or extend this project.
   - `floating-island-spire.glb` (12.6 KB)
 - **Where Used in ETHERIA:** Title Screen orbiting satellite islets (`TitleVistaCanvas.tsx`) and The Nexus distant floating archipelago (`src/game/regions/NexusRegion.tsx`).
 - **Modifications:** Runtime Three.js flat-shaded palette harmonization (deep moss cap + twilight slate rock spire) without modifying source binary geometry.
+
+### 8. Quaternius (via Poly Pizza) — Stylized Fantasy Architecture, Bridge, Dock & Willow Suite
+
+- **Asset Creator:** Quaternius (`quaternius.com`, hosted on Poly Pizza)
+- **License:** CC0 1.0 Universal (Public Domain) — free for personal and commercial use.
+- **Integrated Files (`public/assets/models/fantasy/` & `public/assets/models/nature/`):**
+  - `bell-tower.glb` (711.4 KB) — Source: https://poly.pizza/m/ux44tbeQvj — Used for Verdant Hollow's **Silent Ridge Belltower** (`[38, -32]`).
+  - `fantasy-house.glb` (400.7 KB) — Source: https://poly.pizza/m/BH2XHWUNmF — Used for **Abandoned Hamlet** storybook timber-and-stone cottages (`[-28, 8]`).
+  - `fantasy-stable.glb` (434.2 KB) — Source: https://poly.pizza/m/qhNQSOGGbi — Used for **Abandoned Hamlet** northern barn/hearth wing.
+  - `wooden-dock.glb` (79.1 KB) — Source: https://poly.pizza/m/ix2wcFtQ8G — Used for the eastern riverbank jetty beside the **Moored Explorer's Canoe**.
+  - `arched-timber-bridge.glb` (71.1 KB) — Source: https://poly.pizza/m/j4KsIuJYnq — Core arched footbridge span for **`OldrootArchBridge`** across Verdant Hollow's carved stream.
+  - `willow-tree.glb` (147.7 KB) — Source: https://poly.pizza/m/mBrUbIp9Zd — Overhanging weeping willows framing the carved stream, Watermill pool, River Dock, and Mosslight Cave.
+- **Modifications:** Runtime Three.js flat-shading, foliage/bark color harmonization, and Rapier solid collision wrapping without modifying source binary geometry.
+
+### 9. Kay Lousberg (via Poly Pizza) — Ancient Ruin Arch
+
+- **Asset Creator:** Kay Lousberg (`kaylousberg.com`, hosted on Poly Pizza)
+- **Original Source Page:** https://poly.pizza/m/uS8wgBVxOL
+- **Download URL:** https://static.poly.pizza/482206a2-7c47-4edb-8d6e-d6d8cd55e6cf.glb
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated File (`public/assets/models/ruins/`):**
+  - `ancient-ruin-arch.glb` (45.0 KB)
+- **Where Used in ETHERIA:** Cracked carved stone gateways framing Arrival Glade's trailhead, Sunken Colossus Glade, and the Silent Ridge Belltower approach.
+- **Modifications:** Runtime Three.js mossy stone tint harmonization without modifying source binary geometry.
 
 ---
 

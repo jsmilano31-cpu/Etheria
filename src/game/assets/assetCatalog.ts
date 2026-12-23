@@ -57,6 +57,7 @@ export const MODEL_PATHS = {
     canoePaddle: "/assets/models/nature/canoe_paddle.glb",
     sign: "/assets/models/nature/sign.glb",
     pathStoneCircle: "/assets/models/nature/path_stoneCircle.glb",
+    willowTree: "/assets/models/nature/willow-tree.glb",
   },
   ruins: {
     altarStone: "/assets/models/ruins/altar-stone.glb",
@@ -74,6 +75,14 @@ export const MODEL_PATHS = {
     bench: "/assets/models/ruins/bench.glb",
     debris: "/assets/models/ruins/debris.glb",
     cryptSmall: "/assets/models/ruins/crypt-small.glb",
+    ancientRuinArch: "/assets/models/ruins/ancient-ruin-arch.glb",
+  },
+  fantasy: {
+    bellTower: "/assets/models/fantasy/bell-tower.glb",
+    fantasyHouse: "/assets/models/fantasy/fantasy-house.glb",
+    fantasyStable: "/assets/models/fantasy/fantasy-stable.glb",
+    woodenDock: "/assets/models/fantasy/wooden-dock.glb",
+    archedTimberBridge: "/assets/models/fantasy/arched-timber-bridge.glb",
   },
   hamlet: {
     wallDoor: "/assets/models/hamlet/wall-door.glb",

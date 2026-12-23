@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ObservatoryRealmId } from "@/game/camera/observatoryVista";
 import { DEFAULT_PLAYER_SETTINGS } from "@/services/save/saveSchema";
 import type {
   ActiveModal,
@@ -66,6 +67,8 @@ export interface GameUIState {
   journalSection: JournalSection;
   journalSelectedId: string | null;
   inspectOverlay: InspectOverlayPayload | null;
+  observatoryRealmId: ObservatoryRealmId;
+  observatoryNonce: number;
   pointerLocked: boolean;
   controlsHintVisible: boolean;
 
@@ -98,6 +101,8 @@ export interface GameUIState {
   setJournalSection: (section: JournalSection) => void;
   setJournalSelectedId: (id: string | null) => void;
   openInspectOverlay: (payload: InspectOverlayPayload) => void;
+  openObservatoryVista: (realmId?: ObservatoryRealmId) => void;
+  setObservatoryRealmId: (realmId: ObservatoryRealmId) => void;
   closeModal: () => void;
   setPointerLocked: (locked: boolean) => void;
   dismissControlsHint: () => void;
@@ -130,6 +135,8 @@ const initialShellFields = {
   journalSection: "atlas" as JournalSection,
   journalSelectedId: null as string | null,
   inspectOverlay: null as InspectOverlayPayload | null,
+  observatoryRealmId: "nexus_overview" as ObservatoryRealmId,
+  observatoryNonce: 0,
   pointerLocked: false,
   controlsHintVisible: true,
   currentLocationName: "The World Tree",
@@ -247,6 +254,17 @@ export const useGameUIStore = create<GameUIState>((set) => ({
       activeModal: "inspect",
       inspectOverlay,
     }),
+
+  openObservatoryVista: (realmId = "nexus_overview") =>
+    set((state) => ({
+      activeModal: "observatory_vista",
+      inspectOverlay: null,
+      activePrompt: null,
+      observatoryRealmId: realmId,
+      observatoryNonce: state.observatoryNonce + 1,
+    })),
+
+  setObservatoryRealmId: (observatoryRealmId) => set({ observatoryRealmId }),
 
   closeModal: () =>
     set({

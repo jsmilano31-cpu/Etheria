@@ -207,7 +207,14 @@ export interface PlayerSettings {
 export type JournalSection = "atlas" | "bestiary" | "artifacts" | "memories" | "mysteries";
 
 export type ActiveModal =
-  "none" | "journal" | "map" | "pause" | "settings" | "inspect" | "travelers_rest";
+  | "none"
+  | "journal"
+  | "map"
+  | "pause"
+  | "settings"
+  | "inspect"
+  | "travelers_rest"
+  | "observatory_vista";
 
 export interface InspectOverlayPayload {
   title: string;

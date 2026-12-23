@@ -1,13 +1,14 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
+import { CylinderCollider, RigidBody } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { MODEL_PATHS } from "@/game/assets/assetCatalog";
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
 import { GlowingRuneFloor } from "@/game/environment/SkyAtmosphere";
 import { getTerrainHeight } from "@/game/environment/terrain";
+import { WorldTreeFairy } from "@/game/environment/WorldTreeFairy";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
 export type WorldTreeStage = 0 | 1 | 2;
@@ -566,10 +567,10 @@ export function WorldTreeMonument({
         <CylinderCollider args={[4.5, 2.2]} position={[0, 4.5, 0]} />
       </RigidBody>
 
-      {/* Concentric glowing floor rune ring encircling the dais */}
+      {/* Concentric glowing floor rune ring resting 100% flush on the r <= 6.4 flat dais */}
       <GlowingRuneFloor
-        position={[0, 0.08, 0]}
-        radius={6.8}
+        position={[0, 0.06, 0]}
+        radius={5.85}
         color={stage > 0 ? "#62f2c3" : "#74c2b5"}
         intensity={stage === 2 ? 1.9 : stage === 1 ? 1.3 : 0.58}
       />
@@ -580,29 +581,29 @@ export function WorldTreeMonument({
         position={[0, -0.1, 0]}
         scale={[3.2, 1.2, 3.2]}
         tint="#7fa09b"
+        castShadow={qualityPreset !== "low"}
       />
 
-      {/* Grand stone handrail steps framing the southern & northern dais approaches */}
-      <SafeGLTFModel
-        url={MODEL_PATHS.hamlet.stairsWideHandrail}
-        position={[0, -0.62, 7.6]}
-        rotation={[0, Math.PI, 0]}
-        scale={[3.0, 1.4, 2.4]}
-        tint="#7d9a95"
-      />
-      <SafeGLTFModel
-        url={MODEL_PATHS.hamlet.stairsWideHandrail}
-        position={[0, -0.62, -7.6]}
-        rotation={[0, 0, 0]}
-        scale={[3.0, 1.4, 2.4]}
-        tint="#7d9a95"
-      />
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[-1.65, 0.25, 7.6]} />
-        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[1.65, 0.25, 7.6]} />
-        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[-1.65, 0.25, -7.6]} />
-        <CuboidCollider args={[0.24, 0.9, 1.2]} position={[1.65, 0.25, -7.6]} />
-      </RigidBody>
+      {/* Mossy sanctuary root-collar stones grounding the 8 buttress roots cleanly into the dais */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const a = (i / 8) * Math.PI * 2 + 0.35;
+        const r = 3.55 + (i % 2) * 0.45;
+        return (
+          <mesh
+            key={`root-collar-${i}`}
+            position={[Math.cos(a) * r, 0.16, Math.sin(a) * r]}
+            rotation={[0.1, a, 0.08]}
+            castShadow={qualityPreset !== "low"}
+            receiveShadow
+          >
+            <dodecahedronGeometry args={[0.38 + (i % 3) * 0.09, 0]} />
+            <meshStandardMaterial color="#3c5952" roughness={0.92} flatShading />
+          </mesh>
+        );
+      })}
+
+      {/* Ethereal Fairy Sprite floating, fluttering, and roaming around the World Tree */}
+      <WorldTreeFairy awakened={awakened} shrineAwakened={shrineAwakened} />
 
       {/* 1. Sculpted fluted & helically twisted ancient World Tree trunk */}
       <mesh geometry={arch.trunkGeo} castShadow={qualityPreset !== "low"} receiveShadow>
@@ -616,7 +617,7 @@ export function WorldTreeMonument({
       </mesh>
 
       {/* 2. Merged sweeping buttress roots + arched primary & secondary boughs (1 draw call) */}
-      <mesh geometry={arch.limbsGeo} receiveShadow>
+      <mesh geometry={arch.limbsGeo} castShadow={qualityPreset !== "low"} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.88} flatShading />
       </mesh>
 

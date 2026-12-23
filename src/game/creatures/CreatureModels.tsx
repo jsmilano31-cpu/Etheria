@@ -118,46 +118,113 @@ export function LumenMothMesh() {
 }
 
 /**
- * Stylized low-poly Root Guardian: monumental stone-and-root sentinel near Whispering Shrine.
- * Reacts visually with radiant emerald-gold eyes, glowing runes, and a ceremonial awakening nod
- * when the player obtains the Verdant Sigil.
+ * Stylized low-poly Root Guardian: monumental roaming stone-and-root sentinel patrolling Verdant Hollow.
+ * Features articulated lumbering walk strides when patrolling, respectful pauses to observe travelers,
+ * and a radiant emerald-gold ceremonial recognition bow when awakened by the Verdant Sigil.
  */
-export function RootGuardianMesh({ awakened }: { awakened: boolean }) {
+export function RootGuardianMesh({
+  awakened,
+  aiState = "Idle",
+}: {
+  awakened: boolean;
+  aiState?: CreatureAIState;
+}) {
   const upperBodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Group>(null);
+  const rightLegRef = useRef<THREE.Group>(null);
+  const leftArmRef = useRef<THREE.Group>(null);
+  const rightArmRef = useRef<THREE.Group>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
+    const isWalking = aiState === "Wander";
+    const isBowing = aiState === "SpecialReaction";
+    const stride = isWalking ? Math.sin(t * 2.4) : 0;
+    const stompLift = isWalking ? Math.abs(Math.sin(t * 2.4)) * 0.14 : 0;
+    const lerpSpeed = Math.min(1, dt * 6);
+
+    if (leftLegRef.current) {
+      leftLegRef.current.rotation.x = THREE.MathUtils.lerp(
+        leftLegRef.current.rotation.x,
+        stride * 0.34,
+        lerpSpeed,
+      );
+    }
+    if (rightLegRef.current) {
+      rightLegRef.current.rotation.x = THREE.MathUtils.lerp(
+        rightLegRef.current.rotation.x,
+        -stride * 0.34,
+        lerpSpeed,
+      );
+    }
+    if (leftArmRef.current) {
+      leftArmRef.current.rotation.x = THREE.MathUtils.lerp(
+        leftArmRef.current.rotation.x,
+        isBowing ? -0.35 : -stride * 0.32 + 0.08,
+        lerpSpeed,
+      );
+    }
+    if (rightArmRef.current) {
+      rightArmRef.current.rotation.x = THREE.MathUtils.lerp(
+        rightArmRef.current.rotation.x,
+        isBowing ? -0.35 : stride * 0.32 + 0.08,
+        lerpSpeed,
+      );
+    }
     if (upperBodyRef.current) {
-      const targetRise = awakened ? 0.35 + Math.sin(t * 1.4) * 0.08 : 0;
+      const targetRise = (awakened ? 0.24 : 0) + stompLift + Math.sin(t * 1.4) * 0.05;
+      const targetBowX = isBowing ? 0.24 : isWalking ? 0.06 : 0;
+      const targetRollZ = isWalking ? stride * 0.055 : 0;
       upperBodyRef.current.position.y = THREE.MathUtils.lerp(
         upperBodyRef.current.position.y,
         targetRise,
-        0.06,
+        lerpSpeed,
+      );
+      upperBodyRef.current.rotation.x = THREE.MathUtils.lerp(
+        upperBodyRef.current.rotation.x,
+        targetBowX,
+        lerpSpeed,
+      );
+      upperBodyRef.current.rotation.z = THREE.MathUtils.lerp(
+        upperBodyRef.current.rotation.z,
+        targetRollZ,
+        lerpSpeed,
       );
     }
     if (headRef.current) {
-      const targetTilt = awakened ? 0.14 + Math.sin(t * 1.1) * 0.06 : 0.32;
+      const targetTilt = isBowing
+        ? 0.42
+        : aiState === "ObservePlayer"
+          ? 0.12
+          : awakened
+            ? 0.08 + Math.sin(t * 1.1) * 0.05
+            : 0.16;
       headRef.current.rotation.x = THREE.MathUtils.lerp(
         headRef.current.rotation.x,
         targetTilt,
-        0.06,
+        lerpSpeed,
       );
     }
   });
 
   return (
     <group>
-      {/* Rooted lower plinth legs */}
-      <mesh castShadow receiveShadow position={[-0.75, 0.9, 0]}>
-        <cylinderGeometry args={[0.42, 0.62, 1.8, 6]} />
-        <meshStandardMaterial color="#4e5953" roughness={0.92} flatShading />
-      </mesh>
-      <mesh castShadow receiveShadow position={[0.75, 0.9, 0]}>
-        <cylinderGeometry args={[0.42, 0.62, 1.8, 6]} />
-        <meshStandardMaterial color="#4e5953" roughness={0.92} flatShading />
-      </mesh>
+      {/* Articulated hip-mounted stone-and-root legs */}
+      <group ref={leftLegRef} position={[-0.75, 1.75, 0]}>
+        <mesh castShadow receiveShadow position={[0, -0.85, 0]}>
+          <cylinderGeometry args={[0.42, 0.62, 1.8, 6]} />
+          <meshStandardMaterial color="#4e5953" roughness={0.92} flatShading />
+        </mesh>
+      </group>
+      <group ref={rightLegRef} position={[0.75, 1.75, 0]}>
+        <mesh castShadow receiveShadow position={[0, -0.85, 0]}>
+          <cylinderGeometry args={[0.42, 0.62, 1.8, 6]} />
+          <meshStandardMaterial color="#4e5953" roughness={0.92} flatShading />
+        </mesh>
+      </group>
 
       <group ref={upperBodyRef}>
         {/* Monolith torso wrapped in mossy roots */}
@@ -166,7 +233,7 @@ export function RootGuardianMesh({ awakened }: { awakened: boolean }) {
           <meshStandardMaterial color="#586860" roughness={0.88} flatShading />
         </mesh>
         {/* Mossy shoulder mantle */}
-        <mesh castShadow position={[0, 3.45, -0.1]}>
+        <mesh castShadow receiveShadow position={[0, 3.45, -0.1]}>
           <cylinderGeometry args={[1.45, 1.1, 0.55, 7]} />
           <meshStandardMaterial color="#3c7353" roughness={0.85} flatShading />
         </mesh>
@@ -180,28 +247,32 @@ export function RootGuardianMesh({ awakened }: { awakened: boolean }) {
             flatShading
           />
         </mesh>
-        {/* Stone arms */}
-        <mesh castShadow position={[-1.65, 2.1, 0.15]} rotation={[0.1, 0, 0.18]}>
-          <boxGeometry args={[0.62, 2.0, 0.68]} />
-          <meshStandardMaterial color="#52615a" roughness={0.9} flatShading />
-        </mesh>
-        <mesh castShadow position={[1.65, 2.1, 0.15]} rotation={[0.1, 0, -0.18]}>
-          <boxGeometry args={[0.62, 2.0, 0.68]} />
-          <meshStandardMaterial color="#52615a" roughness={0.9} flatShading />
-        </mesh>
+        {/* Articulated shoulder-pivoted stone arms */}
+        <group ref={leftArmRef} position={[-1.65, 3.0, 0.1]}>
+          <mesh castShadow receiveShadow position={[0, -0.9, 0.05]} rotation={[0.05, 0, 0.14]}>
+            <boxGeometry args={[0.62, 2.0, 0.68]} />
+            <meshStandardMaterial color="#52615a" roughness={0.9} flatShading />
+          </mesh>
+        </group>
+        <group ref={rightArmRef} position={[1.65, 3.0, 0.1]}>
+          <mesh castShadow receiveShadow position={[0, -0.9, 0.05]} rotation={[0.05, 0, -0.14]}>
+            <boxGeometry args={[0.62, 2.0, 0.68]} />
+            <meshStandardMaterial color="#52615a" roughness={0.9} flatShading />
+          </mesh>
+        </group>
 
         {/* Crowned stone head */}
         <group ref={headRef} position={[0, 4.1, 0.18]}>
-          <mesh castShadow>
+          <mesh castShadow receiveShadow>
             <dodecahedronGeometry args={[0.68, 0]} />
             <meshStandardMaterial color="#62736b" roughness={0.85} flatShading />
           </mesh>
           {/* Twin antlers / ancient root crown */}
-          <mesh position={[-0.45, 0.62, -0.05]} rotation={[0, 0, 0.42]}>
+          <mesh castShadow position={[-0.45, 0.62, -0.05]} rotation={[0, 0, 0.42]}>
             <cylinderGeometry args={[0.07, 0.14, 0.9, 5]} />
             <meshStandardMaterial color="#4a3c2f" roughness={0.9} flatShading />
           </mesh>
-          <mesh position={[0.45, 0.62, -0.05]} rotation={[0, 0, -0.42]}>
+          <mesh castShadow position={[0.45, 0.62, -0.05]} rotation={[0, 0, -0.42]}>
             <cylinderGeometry args={[0.07, 0.14, 0.9, 5]} />
             <meshStandardMaterial color="#4a3c2f" roughness={0.9} flatShading />
           </mesh>

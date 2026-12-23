@@ -113,7 +113,24 @@ test.describe("ETHERIA MVP Full Journey", () => {
     await expect(archivistRadio).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: /Return to Nexus/i }).click();
 
-    // 3. Test Journal overlay (all 5 tabs including newly unlocked World Tree memory)
+    // 2e. Inspect The Observatory Astrolabe -> triggers Hybrid 3D Celestial Horizon Zoom-Out Vista
+    await page.evaluate(() => {
+      (
+        window as unknown as { __ETHERIA_DEBUG__: { teleport: (x: number, z: number) => void } }
+      ).__ETHERIA_DEBUG__.teleport(-13, -10.5);
+    });
+    await expect(page.getByText(/Inspect Observatory Astrolabe/i)).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press("KeyE");
+    await expect(
+      page.getByRole("dialog", { name: "Observatory Celestial Horizon Vista" }),
+    ).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Verdant Hollow" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Observatory Celestial Horizon Vista" }),
+    ).not.toBeVisible();
+
+    // 3. Test Warm Aged-Parchment Field Journal Book (all 5 ribbon chapters including newly unlocked World Tree memory)
     await page.keyboard.press("KeyJ");
     await expect(page.getByRole("dialog", { name: "Explorer's Journal" })).toBeVisible();
     await page.getByRole("button", { name: "Memories" }).click();

@@ -80,9 +80,66 @@ body {
   animation: etheria-pulse-line 2.4s ease-in-out infinite;
 }
 
+/* Warm Aged-Parchment Hand-Bound Field Journal Book Aesthetics & Opening Transitions */
+@keyframes etheria-book-unfold {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateX(10deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes etheria-page-turn {
+  0% {
+    opacity: 0.25;
+    transform: perspective(1200px) rotateY(-6deg) translateX(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(0deg) translateX(0);
+  }
+}
+
+.etheria-journal-book {
+  animation: etheria-book-unfold 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.etheria-journal-spread {
+  animation: etheria-page-turn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.etheria-parchment-left {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(130, 102, 64, 0.16) 0%,
+      transparent 6%,
+      transparent 90%,
+      rgba(92, 66, 36, 0.24) 100%
+    ),
+    radial-gradient(ellipse at 30% 25%, #f7eed9 0%, #efe1c2 58%, #e2cea5 100%);
+}
+
+.etheria-parchment-right {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(92, 66, 36, 0.26) 0%,
+      transparent 10%,
+      transparent 94%,
+      rgba(130, 102, 64, 0.16) 100%
+    ),
+    radial-gradient(ellipse at 70% 25%, #f7eed9 0%, #efe1c2 58%, #e2cea5 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .etheria-mist-layer,
-  .etheria-loading-bar {
+  .etheria-loading-bar,
+  .etheria-journal-book,
+  .etheria-journal-spread {
     animation: none;
   }
 }

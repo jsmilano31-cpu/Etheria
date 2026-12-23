@@ -36,12 +36,17 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
   const dpr: [number, number] =
     qualityPreset === "low" ? [0.75, 1] : qualityPreset === "medium" ? [1, 1.25] : [1, 1.75];
 
-  const fogFar =
+  const baseFogFar =
     qualityPreset === "low"
       ? manifest.environment.fogFar * 0.72
       : qualityPreset === "medium"
         ? manifest.environment.fogFar * 0.9
         : manifest.environment.fogFar;
+
+  // Expand sky clarity during Observatory Celestial Horizon Vista so distant floating realms shine crisply
+  const inObservatory = activeModal === "observatory_vista";
+  const fogNear = inObservatory ? 68 : manifest.environment.fogNear;
+  const fogFar = inObservatory ? 195 : baseFogFar;
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -67,7 +72,7 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
         }}
       >
         <color attach="background" args={[activeFogColor]} />
-        <fog attach="fog" args={[activeFogColor, manifest.environment.fogNear, fogFar]} />
+        <fog attach="fog" args={[activeFogColor, fogNear, fogFar]} />
 
         <Suspense fallback={null}>
           {/* Keying Physics on currentRegionId guarantees clean Rapier world teardown on region switch */}

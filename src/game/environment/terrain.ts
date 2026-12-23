@@ -1,5 +1,9 @@
 import * as THREE from "three";
+import { isPointOnNexusPathway } from "@/game/environment/nexusPathways";
 import type { CanonicalRegionId, QualityPreset } from "@/types/game";
+
+/** Shared continuous water surface height for Verdant Hollow's flowing river. */
+export const VERDANT_WATER_LEVEL = -0.18;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -14,10 +18,28 @@ export function getVerdantPathCenterX(z: number): number {
 }
 
 /**
- * Returns the Z center of the shallow stream meandering through Verdant Hollow.
+ * Returns the Z center of the flowing stream meandering East -> West across Verdant Hollow.
  */
 export function getVerdantStreamCenterZ(x: number): number {
   return 13.0 + Math.sin(x * 0.075) * 4.6 + Math.cos(x * 0.04) * 1.4;
+}
+
+/**
+ * Single source of truth for Oldroot Bridge world center and path-aligned yaw angle.
+ */
+export function getVerdantBridgeCoords(): { x: number; z: number; pathYaw: number } {
+  // Solve intersection of Oldroot Path and meandering stream iteratively (3 passes -> < 1mm error)
+  let z = 15.5;
+  let x = getVerdantPathCenterX(z);
+  for (let i = 0; i < 4; i++) {
+    z = getVerdantStreamCenterZ(x);
+    x = getVerdantPathCenterX(z);
+  }
+  const dx = getVerdantPathCenterX(z - 2) - getVerdantPathCenterX(z + 2);
+  const dz = -4;
+  // Local bridge forward (-Z) aligns along path direction (dx, dz)
+  const pathYaw = Math.atan2(-dx, -dz);
+  return { x, z, pathYaw };
 }
 
 /**
@@ -30,10 +52,10 @@ export function getVerdantStreamCenterZ(x: number): number {
 export function getTerrainHeight(regionId: CanonicalRegionId, x: number, z: number): number {
   if (regionId === "region.nexus") {
     const r = Math.hypot(x, z);
-    // Central World Tree stone dais
-    const dais = (1 - smoothstep(5.5, 9.2, r)) * 1.15;
+    // Central World Tree stone dais (flat plateau to r=6.4, gentle slope to r=9.6)
+    const dais = (1 - smoothstep(6.4, 9.6, r)) * 1.15;
     // Gentle stone ring undulation
-    const terraceRipple = Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.08 * smoothstep(8, 16, r);
+    const terraceRipple = Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.08 * smoothstep(9, 16, r);
     // Slight rise around outer rim stones
     const outerRim = smoothstep(20.5, 24.5, r) * 0.45 * (1 - smoothstep(25.2, 27.5, r));
     // Drop-off beyond sanctuary island edge
@@ -73,26 +95,47 @@ export function getTerrainHeight(regionId: CanonicalRegionId, x: number, z: numb
   const gateBlend = 1 - smoothstep(8, 16, distGate);
   h = THREE.MathUtils.lerp(h, 1.45, gateBlend);
 
-  // Carve shallow meandering stream bed across the valley (avoiding bridge landing smoothness)
-  const streamZ = getVerdantStreamCenterZ(x);
-  const distStream = Math.abs(z - streamZ);
-  const streamDepth = (1 - smoothstep(1.8, 5.2, distStream)) * 1.15;
-  // Don't depress inside the far western hamlet plateau
-  const streamMask = smoothstep(-26, -15, x);
-  h -= streamDepth * streamMask;
+  // Leveled northeastern rocky overlook for the Silent Ridge Belltower ([38, -32])
+  const distTower = Math.hypot(x - 38, z + 32);
+  const towerBlend = 1 - smoothstep(6.0, 12.5, distTower);
+  h = THREE.MathUtils.lerp(h, 2.35, towerBlend);
 
   // Gentle leveling along Oldroot Path so walking feels smooth and intentional
+  const streamZ = getVerdantStreamCenterZ(x);
+  const distStream = Math.abs(z - streamZ);
   if (z > -44 && z < 44) {
     const pathX = getVerdantPathCenterX(z);
     const distPath = Math.abs(x - pathX);
-    if (distPath < 4.5 && distStream > 3.2) {
+    if (distPath < 4.5 && distStream > 3.6) {
       const pathSmooth = (1 - smoothstep(1.8, 4.5, distPath)) * 0.45;
       const targetPathY =
         z < -12
           ? THREE.MathUtils.lerp(2.0, 1.45, smoothstep(-22, -40, z))
-          : THREE.MathUtils.lerp(0.35, 1.55, smoothstep(32, -12, z));
+          : THREE.MathUtils.lerp(0.32, 1.55, smoothstep(32, -12, z));
       h = THREE.MathUtils.lerp(h, targetPathY, pathSmooth);
     }
+  }
+
+  // Keep Abandoned Watermill building pad level on the northern bank ([-15.5, 5.8])
+  // BEFORE carving the riverbed so the waterwheel channel south of it stays deeply submerged
+  const distMillPad = Math.hypot(x + 15.5, z - 5.8);
+  if (distMillPad < 4.2) {
+    const millPadBlend = 1 - smoothstep(2.0, 4.2, distMillPad);
+    h = THREE.MathUtils.lerp(h, 0.28, millPadBlend);
+  }
+
+  // Guaranteed continuous carved riverbed channel East -> West across Verdant Hollow
+  // (lerping to an absolute target below VERDANT_WATER_LEVEL guarantees zero dry mounds poking through)
+  const streamExtentMask = smoothstep(-25, -18.5, x) * (1 - smoothstep(45, 52, x));
+  if (streamExtentMask > 0.001 && distStream < 7.2) {
+    // 1. Gently grade riverbanks down to ~+0.30m near the crossing & dock so bridges and piers land flush
+    const bankBlend = (1 - smoothstep(3.0, 7.2, distStream)) * streamExtentMask;
+    h = THREE.MathUtils.lerp(h, 0.3, bankBlend * 0.85);
+
+    // 2. Carve submerged riverbed floor cleanly below VERDANT_WATER_LEVEL (-0.18m)
+    const bedBlend = (1 - smoothstep(2.1, 4.6, distStream)) * streamExtentMask;
+    const riverbedTarget = VERDANT_WATER_LEVEL - 0.88; // -1.06m -> ~0.88m clear water depth
+    h = THREE.MathUtils.lerp(h, riverbedTarget, bedBlend);
   }
 
   // Natural enclosing valley boundary ridges so the world feels naturally framed
@@ -119,12 +162,11 @@ export function getTerrainColor(
     const r = Math.hypot(x, z);
     if (r < 6.4) {
       // Luminous pale ancient sanctuary dais stone
-      return colorTmp.set("#3a544f").clone();
+      return colorTmp.set("#3b5751").clone();
     }
-    if (r < 18.5) {
-      // Cool twilight mossy slate plaza with radial path accent
-      const onWalkway = Math.abs(x) < 2.6 || (Math.abs(z - 5) < 2.4 && Math.abs(x) < 15);
-      if (onWalkway) return colorTmp.set("#4c645e").clone();
+    if (r < 21.5) {
+      // Cool twilight mossy slate plaza with radial Ring + 8-spoke walkway slate shading
+      if (isPointOnNexusPathway(x, z)) return colorTmp.set("#4a645d").clone();
       return colorTmp.set("#283d3b").clone();
     }
     if (r < 25.5) {
@@ -148,9 +190,12 @@ export function getTerrainColor(
   const distCaveTrail =
     x > 0 && x < 31 ? Math.abs(z - THREE.MathUtils.lerp(18, 4, Math.min(1, x / 30))) : 99;
 
-  // Riverbed sand/pebble
-  if (distStream < 3.4 && x > -22) {
-    return colorTmp.set("#4a5f54").clone();
+  // Riverbed wet pebble & mossy bank verge across the entire continuous carved channel
+  if (distStream < 3.6 && x > -23 && x < 48) {
+    return colorTmp.set("#3f5951").clone();
+  }
+  if (distStream < 5.1 && x > -23 && x < 48) {
+    return colorTmp.set("#4c6d56").clone();
   }
 
   // Valley perimeter cliff stone

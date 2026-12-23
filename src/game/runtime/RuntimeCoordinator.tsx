@@ -95,6 +95,52 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
         return;
       }
 
+      // 3b. Nexus Observatory Astrolabe -> Hybrid 3D Celestial Zoom-Out Vista showing The Nexus & 5 Ley-Lines
+      if (target.id === "interact.nexus.observatory") {
+        audioManager.playDiscovery();
+        let newlyRecorded = false;
+        if (target.loreId) {
+          const lore = getLoreById(target.loreId);
+          if (lore) {
+            newlyRecorded = player.recordDiscovery({
+              discoveryId: lore.discoveryId,
+              discoveryType: "lore",
+              regionId,
+              title: lore.title,
+              subtitle: "Recorded in Field Journal",
+              discoveredAt: nowIso,
+            });
+            if (newlyRecorded) {
+              ui.showDiscoveryToast({
+                discoveryId: lore.discoveryId,
+                discoveryType: "lore",
+                regionId,
+                title: lore.title,
+                subtitle: "Observatory alignment recorded in Field Journal",
+                discoveredAt: nowIso,
+              });
+            }
+          }
+        }
+        if (target.clueIds) {
+          player.addClueIds(target.clueIds);
+        }
+        ui.showAudioCaption(
+          "The Observatory astrolabe hums, revealing the five paths across the sky",
+        );
+        ui.openObservatoryVista("nexus_overview");
+        if (newlyRecorded) {
+          saveService.scheduleSave(
+            player.toSaveData({
+              position: [playerRuntimeRef.x, playerRuntimeRef.y + 1, playerRuntimeRef.z],
+              rotation: playerRuntimeRef.yaw,
+            }),
+            true,
+          );
+        }
+        return;
+      }
+
       // 4. Artifact Collection (Verdant Sigil)
       if (target.type === "collect" && target.artifactId) {
         const artifact = getArtifactById(target.artifactId);

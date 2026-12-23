@@ -144,6 +144,7 @@ interface KindlableBrazierProps {
 export function KindlableBrazier({ position, lit }: KindlableBrazierProps) {
   const flameRef = useRef<THREE.Mesh>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+  const castShadows = useGameUIStore((state) => state.qualityPreset !== "low");
 
   useFrame((state) => {
     if (!flameRef.current || !lit || reducedMotion) return;
@@ -162,7 +163,7 @@ export function KindlableBrazier({ position, lit }: KindlableBrazierProps) {
         emissive={lit ? "#ffae4d" : "#3a4542"}
         emissiveIntensity={lit ? 0.85 : 0.08}
         collider={{ shape: "cylinder", radius: 0.24, halfHeight: 0.45 }}
-        castShadow={false}
+        castShadow={castShadows}
       />
       {lit ? (
         <group position={[0, 1.48, 0]}>
@@ -194,11 +195,19 @@ export function AbandonedWatermill({
   rotationY?: number;
 }) {
   const wheelRef = useRef<THREE.Group>(null);
+  const foamRef = useRef<THREE.Mesh>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+  const castShadows = useGameUIStore((state) => state.qualityPreset !== "low");
 
-  useFrame((_, delta) => {
-    if (!wheelRef.current || reducedMotion) return;
-    wheelRef.current.rotation.x += Math.min(delta, 0.05) * 0.65;
+  useFrame((state, delta) => {
+    if (reducedMotion) return;
+    if (wheelRef.current) {
+      wheelRef.current.rotation.x += Math.min(delta, 0.05) * 0.72;
+    }
+    if (foamRef.current) {
+      const pulse = 1 + Math.sin(state.clock.elapsedTime * 5.2) * 0.12;
+      foamRef.current.scale.set(pulse, 0.45, pulse);
+    }
   });
 
   return (
@@ -207,33 +216,44 @@ export function AbandonedWatermill({
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[1.6, 2.2, 2.4]} position={[0, 2.2, 0]} />
       </RigidBody>
+      {/* Mossy stone riverbank foundation plinth anchoring the watermill dry above the water */}
+      <mesh position={[0, -0.35, 0]} castShadow={castShadows} receiveShadow>
+        <boxGeometry args={[3.4, 0.9, 4.6]} />
+        <meshStandardMaterial color="#586c66" roughness={0.92} flatShading />
+      </mesh>
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.watermill}
         position={[0, 0, 0]}
         scale={2.7}
-        tint="#a6b39d"
+        tint="#b0bca6"
+        castShadow={castShadows}
       />
-      {/* Stylized animated wooden waterwheel turning gently in the current */}
-      <group ref={wheelRef} position={[1.55, 1.35, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <torusGeometry args={[1.25, 0.1, 6, 12]} />
-          <meshStandardMaterial color="#614a35" roughness={0.9} flatShading />
+      {/* Stylized animated wooden waterwheel dipping directly into the flowing stream */}
+      <group ref={wheelRef} position={[1.75, 0.88, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow={castShadows}>
+          <torusGeometry args={[1.28, 0.1, 6, 12]} />
+          <meshStandardMaterial color="#6a4e36" roughness={0.9} flatShading />
         </mesh>
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const a = (i / 6) * Math.PI * 2;
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const a = (i / 8) * Math.PI * 2;
           return (
             <mesh
               key={`paddle-${i}`}
-              position={[0, Math.cos(a) * 1.22, Math.sin(a) * 1.22]}
+              position={[0, Math.cos(a) * 1.24, Math.sin(a) * 1.24]}
               rotation={[a, 0, 0]}
-              castShadow
+              castShadow={castShadows}
             >
-              <boxGeometry args={[0.52, 0.08, 0.34]} />
-              <meshStandardMaterial color="#73583f" roughness={0.88} flatShading />
+              <boxGeometry args={[0.56, 0.08, 0.36]} />
+              <meshStandardMaterial color="#7d5e42" roughness={0.88} flatShading />
             </mesh>
           );
         })}
       </group>
+      {/* Animated whitewater splash foam churning where paddles enter the river */}
+      <mesh ref={foamRef} position={[1.82, -0.38, 0]}>
+        <dodecahedronGeometry args={[0.85, 0]} />
+        <meshBasicMaterial color="#e0fff6" transparent opacity={0.48} depthWrite={false} />
+      </mesh>
     </group>
   );
 }

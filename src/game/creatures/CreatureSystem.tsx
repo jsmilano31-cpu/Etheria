@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { CylinderCollider, RigidBody } from "@react-three/rapier";
+import { CylinderCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
 import { useRef, useState } from "react";
 import * as THREE from "three";
 import { audioManager } from "@/game/audio/AudioManager";
@@ -26,9 +26,12 @@ export const liveCreaturePositions = new Map<string, [number, number, number]>()
 
 function CreatureActor({ def }: { def: CreatureDefinition }) {
   const groupRef = useRef<THREE.Group>(null);
+  const guardianBodyRef = useRef<RapierRigidBody>(null);
   const snapRef = useRef<CreatureRuntimeSnapshot>(createInitialCreatureSnapshot(def));
   const throttleRef = useRef(0);
-  const [visualState, setVisualState] = useState<CreatureAIState>("Idle");
+  const [visualState, setVisualState] = useState<CreatureAIState>(
+    def.id === "creature.root_guardian" ? "Wander" : "Idle",
+  );
 
   const hasVerdantSigil = usePlayerStore((state) =>
     Boolean(state.artifacts["artifact.verdant_sigil"]),
@@ -74,6 +77,14 @@ function CreatureActor({ def }: { def: CreatureDefinition }) {
     if (groupRef.current) {
       groupRef.current.position.set(result.next.x, hoverY, result.next.z);
       groupRef.current.rotation.y = result.next.yaw;
+    }
+
+    if (def.id === "creature.root_guardian" && guardianBodyRef.current) {
+      guardianBodyRef.current.setNextKinematicTranslation({
+        x: result.next.x,
+        y: hoverY,
+        z: result.next.z,
+      });
     }
 
     if (result.enteredState) {
@@ -151,11 +162,12 @@ function CreatureActor({ def }: { def: CreatureDefinition }) {
     <>
       {def.id === "creature.root_guardian" ? (
         <RigidBody
-          type="fixed"
+          ref={guardianBodyRef}
+          type="kinematicPosition"
           colliders={false}
           position={[def.homePosition[0], startY, def.homePosition[2]]}
         >
-          <CylinderCollider args={[2.3, 1.5]} position={[0, 2.3, 0]} />
+          <CylinderCollider args={[2.3, 1.4]} position={[0, 2.3, 0]} />
         </RigidBody>
       ) : null}
       <group
@@ -169,7 +181,7 @@ function CreatureActor({ def }: { def: CreatureDefinition }) {
         {def.id === "creature.mossling" ? <MosslingMesh aiState={visualState} /> : null}
         {def.id === "creature.lumen_moth" ? <LumenMothMesh /> : null}
         {def.id === "creature.root_guardian" ? (
-          <RootGuardianMesh awakened={hasVerdantSigil || shrineActivated} />
+          <RootGuardianMesh awakened={hasVerdantSigil || shrineActivated} aiState={visualState} />
         ) : null}
       </group>
     </>

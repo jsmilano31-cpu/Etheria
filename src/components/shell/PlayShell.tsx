@@ -7,6 +7,7 @@ import { JournalModal } from "@/components/journal/JournalModal";
 import { RegionMapModal } from "@/components/map/RegionMapModal";
 import { CinematicOverlay } from "@/components/menus/CinematicOverlay";
 import { InspectOverlay } from "@/components/menus/InspectOverlay";
+import { ObservatoryVistaOverlay } from "@/components/menus/ObservatoryVistaOverlay";
 import { PauseMenu } from "@/components/menus/PauseMenu";
 import { TravelersRestModal } from "@/components/menus/TravelersRestModal";
 import { audioManager } from "@/game/audio/AudioManager";
@@ -255,6 +256,7 @@ export default function PlayShell() {
       <JournalModal />
       <RegionMapModal />
       <InspectOverlay />
+      <ObservatoryVistaOverlay />
       <TravelersRestModal />
       <PauseMenu onRequestRegionChange={handleRegionChange} />
 
