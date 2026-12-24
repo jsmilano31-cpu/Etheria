@@ -1,118 +1,175 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { RenderPipelineBudgets } from "@/components/shell/RenderPipelineBudgets";
-import { SettingsVisualStage } from "@/components/shell/SettingsVisualStage";
+import { useCallback, useEffect, useState } from "react";
 import { audioManager } from "@/game/audio/AudioManager";
-import { QUALITY_PRESET_LIST } from "@/game/config/qualityPresets";
-import { LIGHTING_MOOD_LIST } from "@/game/environment/lightingMoods";
+import { QUALITY_PRESET_CONFIGS, QUALITY_PRESET_LIST } from "@/game/config/qualityPresets";
+import { LIGHTING_MOOD_LIST, VERDANT_LIGHTING_MOODS } from "@/game/environment/lightingMoods";
+import { runtimeMetricsRef, type RuntimeDebugMetrics } from "@/game/runtime/runtimeRefs";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
+export type SettingsTabId = "display" | "audio" | "controls" | "engine";
+
+const TABS: readonly { id: SettingsTabId; label: string }[] = [
+  { id: "display", label: "Display" },
+  { id: "audio", label: "Audio" },
+  { id: "controls", label: "Controls" },
+  { id: "engine", label: "Engine" },
+];
+
+const TAB_DEFAULT_HINT: Record<SettingsTabId, { row: string; hint: string }> = {
+  display: {
+    row: "quality",
+    hint: "Adjusts rendering resolution, shadow maps, terrain mesh detail, and forest foliage density.",
+  },
+  audio: {
+    row: "masterVolume",
+    hint: "Controls overall output volume across all music, environment, and effect channels.",
+  },
+  controls: {
+    row: "sensitivity",
+    hint: "Adjusts camera look speed while orbiting around your traveler.",
+  },
+  engine: {
+    row: "engine",
+    hint: "Live WebGL rendering parameters synced directly from your active Graphics Quality preset.",
+  },
+};
+
+const KEYBINDINGS: readonly { action: string; keys: string }[] = [
+  { action: "Move", keys: "W A S D" },
+  { action: "Look / Orbit Camera", keys: "Mouse" },
+  { action: "Camera Zoom", keys: "Scroll Wheel" },
+  { action: "Sprint", keys: "Shift" },
+  { action: "Jump", keys: "Space" },
+  { action: "Interact / Speak", keys: "E" },
+  { action: "Field Journal", keys: "J" },
+  { action: "Region Map", keys: "M" },
+  { action: "Pause / Close", keys: "Esc" },
+];
+
 interface SettingsPanelProps {
-  /** "page" renders the full 3-column Observatory Console; "modal" uses a compact 2-column frame. */
+  /** "page" is used on /settings; "modal" is used inside the in-game Pause Menu. */
   variant?: "page" | "modal";
+  /** Optional Back handler invoked by footer Back button or Esc shortcut. */
+  onBack?: () => void;
 }
 
-interface BrassSliderProps {
-  label: string;
-  sublabel?: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  displayValue: string;
-  accent?: "gold" | "emerald";
-  onChange: (value: number) => void;
-  onFocusSection: () => void;
-}
-
-function BrassSlider({
+function SettingRow({
   label,
-  sublabel,
+  active,
+  onFocusInfo,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onFocusInfo: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      onMouseEnter={onFocusInfo}
+      onFocus={onFocusInfo}
+      className={`group relative flex flex-col justify-between gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center ${
+        active ? "bg-[#eef2ea]/[0.045]" : "hover:bg-[#eef2ea]/[0.03]"
+      }`}
+    >
+      {/* Classic game-menu active left accent bar */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-2 left-0 w-0.5 transition-opacity ${
+          active ? "bg-[#d6b779] opacity-100" : "bg-[#d6b779]/50 opacity-0 group-hover:opacity-60"
+        }`}
+      />
+      <span className="text-[14.5px] font-normal tracking-[0.03em] text-[#e7efe9]">{label}</span>
+      <div className="flex items-center gap-3">{children}</div>
+    </div>
+  );
+}
+
+function GameSlider({
+  ariaLabel,
   min,
   max,
   step,
   value,
   displayValue,
-  accent = "gold",
   onChange,
-  onFocusSection,
-}: BrassSliderProps) {
-  const percent = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
-  const fillColor = accent === "gold" ? "#d6b779" : "#62f2c3";
-  const trackStyle = {
-    background: `linear-gradient(90deg, ${fillColor} 0%, ${fillColor} ${percent}%, rgba(238,242,234,0.11) ${percent}%, rgba(238,242,234,0.11) 100%)`,
-  };
+}: {
+  ariaLabel: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  displayValue: string;
+  onChange: (value: number) => void;
+}) {
+  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
+  const trackBg = `linear-gradient(90deg, #d6b779 0%, #d6b779 ${pct}%, rgba(238,242,234,0.16) ${pct}%, rgba(238,242,234,0.16) 100%)`;
 
   return (
-    <label className="block space-y-2" onMouseEnter={onFocusSection}>
-      <div className="flex items-baseline justify-between gap-3">
-        <div>
-          <span className="text-xs font-medium tracking-[0.08em] text-[#dde7e2]">{label}</span>
-          {sublabel ? <span className="ml-2 text-[11px] text-[#738a80]">{sublabel}</span> : null}
-        </div>
-        <span className="border border-[#d6b779]/25 bg-[#081210] px-2 py-0.5 font-mono text-[11px] text-[#e8d09a] tabular-nums">
-          {displayValue}
-        </span>
-      </div>
+    <div className="flex w-full items-center gap-4 sm:w-64">
       <input
         type="range"
+        aria-label={ariaLabel}
         min={min}
         max={max}
         step={step}
         value={value}
-        style={trackStyle}
-        onFocus={onFocusSection}
+        style={{ background: trackBg }}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="etheria-slider"
+        className="etheria-game-slider flex-1"
       />
-    </label>
-  );
-}
-
-function SectionHeading({
-  id,
-  index,
-  title,
-  subtitle,
-}: {
-  id: string;
-  index: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-3">
-        <span className="font-mono text-[10px] tracking-[0.22em] text-[#d6b779]">{index}</span>
-        <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-[#d6b779]/75" />
-        <h2
-          id={id}
-          className="font-[family-name:var(--font-display)] text-sm tracking-[0.24em] text-[#eef2ea] uppercase"
-        >
-          {title}
-        </h2>
-        <span
-          aria-hidden="true"
-          className="h-px flex-1 bg-gradient-to-r from-[#d6b779]/35 to-transparent"
-        />
-      </div>
-      <p className="text-xs text-[#82998f]">{subtitle}</p>
+      <span className="w-12 text-right font-mono text-xs text-[#e5cfa0] tabular-nums">
+        {displayValue}
+      </span>
     </div>
   );
 }
 
-const CONTROL_KEYCAPS: readonly { key: string; action: string }[] = [
-  { key: "WASD", action: "Move" },
-  { key: "SHIFT", action: "Sprint" },
-  { key: "SPACE", action: "Jump" },
-  { key: "E", action: "Interact" },
-  { key: "J", action: "Journal" },
-  { key: "M", action: "Map" },
-  { key: "ESC", action: "Pause" },
-];
+function GameSwitch({
+  ariaLabel,
+  checked,
+  onToggle,
+}: {
+  ariaLabel: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={ariaLabel}
+      aria-checked={checked}
+      onClick={onToggle}
+      className="flex cursor-pointer items-center gap-3 focus:outline-none"
+    >
+      <span
+        className={`text-xs tracking-[0.14em] uppercase transition-colors ${
+          checked ? "text-[#eef2ea]" : "text-[#7d9188]"
+        }`}
+      >
+        {checked ? "On" : "Off"}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-5 w-10 items-center rounded-full border transition-colors ${
+          checked ? "border-[#d6b779]/80 bg-[#d6b779]/25" : "border-[#eef2ea]/20 bg-[#0a1311]"
+        }`}
+      >
+        <span
+          className={`h-3.5 w-3.5 rounded-full transition-transform ${
+            checked
+              ? "translate-x-5 bg-[#f2daa4] shadow-[0_0_8px_rgba(214,183,121,0.7)]"
+              : "translate-x-0.5 bg-[#7f938a]"
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
 
-export function SettingsPanel({ variant = "page" }: SettingsPanelProps) {
+export function SettingsPanel({ variant = "page", onBack }: SettingsPanelProps) {
   const settings = useGameUIStore((state) => state.settings);
   const updateSettings = useGameUIStore((state) => state.updateSettings);
   const setQualityPreset = useGameUIStore((state) => state.setQualityPreset);
@@ -120,9 +177,14 @@ export function SettingsPanel({ variant = "page" }: SettingsPanelProps) {
   const resetSettingsToDefault = useGameUIStore((state) => state.resetSettingsToDefault);
   const hydrateSettingsFromStorage = useGameUIStore((state) => state.hydrateSettingsFromStorage);
 
+  const [activeTab, setActiveTab] = useState<SettingsTabId>("display");
+  const [focusedRow, setFocusedRow] = useState<string>("quality");
+  const [hintText, setHintText] = useState<string>(
+    "Adjusts rendering resolution, shadow maps, terrain mesh detail, and forest foliage density.",
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [focusedSection, setFocusedSection] = useState<string>("Visuals");
-  const [resetFlash, setResetFlash] = useState(false);
+  const [savedToast, setSavedToast] = useState<"idle" | "reset" | "chime">("idle");
+  const [liveMetrics, setLiveMetrics] = useState<RuntimeDebugMetrics | null>(null);
 
   useEffect(() => {
     hydrateSettingsFromStorage();
@@ -135,6 +197,54 @@ export function SettingsPanel({ variant = "page" }: SettingsPanelProps) {
     audioManager.syncSettings(settings);
   }, [settings]);
 
+  // Poll live Three.js metrics only when viewing the Engine tab inside /play
+  useEffect(() => {
+    if (variant !== "modal" || activeTab !== "engine") return;
+    const sync = () => setLiveMetrics({ ...runtimeMetricsRef });
+    sync();
+    const id = window.setInterval(sync, 1000);
+    return () => window.clearInterval(id);
+  }, [variant, activeTab]);
+
+  const selectTab = useCallback((nextTab: SettingsTabId) => {
+    setActiveTab(nextTab);
+    setFocusedRow(TAB_DEFAULT_HINT[nextTab].row);
+    setHintText(TAB_DEFAULT_HINT[nextTab].hint);
+  }, []);
+
+  const handleReset = useCallback(() => {
+    resetSettingsToDefault();
+    setSavedToast("reset");
+    window.setTimeout(() => setSavedToast("idle"), 1400);
+  }, [resetSettingsToDefault]);
+
+  // Classic game keyboard shortcuts: Q/E switch tabs, R resets defaults
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.target instanceof HTMLInputElement && e.target.type === "range") {
+        // Keep Arrow keys for sliders, allow Q/E/R/Esc
+        if (!["KeyQ", "KeyE", "KeyR", "Escape"].includes(e.code)) return;
+      }
+
+      if (e.code === "KeyQ" || e.code === "KeyE") {
+        e.preventDefault();
+        const idx = TABS.findIndex((t) => t.id === activeTab);
+        const nextIdx =
+          e.code === "KeyE" ? (idx + 1) % TABS.length : (idx - 1 + TABS.length) % TABS.length;
+        selectTab(TABS[nextIdx]!.id);
+      } else if (e.code === "KeyR") {
+        e.preventDefault();
+        handleReset();
+      } else if (e.code === "Escape" && variant === "page" && onBack) {
+        e.preventDefault();
+        onBack();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeTab, handleReset, onBack, selectTab, variant]);
+
   const toggleFullscreen = () => {
     if (typeof document === "undefined") return;
     if (!document.fullscreenElement) {
@@ -144,528 +254,446 @@ export function SettingsPanel({ variant = "page" }: SettingsPanelProps) {
     }
   };
 
-  const handleRestoreDefaults = () => {
-    resetSettingsToDefault();
-    setResetFlash(true);
-    window.setTimeout(() => setResetFlash(false), 1200);
+  const handleTestSound = () => {
+    audioManager.unlock();
+    audioManager.syncSettings(settings);
+    audioManager.playDiscovery();
+    setSavedToast("chime");
+    window.setTimeout(() => setSavedToast("idle"), 900);
   };
 
-  const scrollToSection = (sectionId: string, label: string) => {
-    setFocusedSection(label);
-    const el = document.getElementById(sectionId);
-    el?.scrollIntoView({ behavior: settings.reducedMotion ? "auto" : "smooth", block: "start" });
-  };
-
-  const navItems = [
-    {
-      id: "section-graphics",
-      index: "01",
-      label: "Visuals",
-      status: settings.qualityPreset.toUpperCase(),
-    },
-    {
-      id: "section-atmosphere",
-      index: "02",
-      label: "Atmosphere",
-      status:
-        settings.lightingMood === "morning"
-          ? "MIST"
-          : settings.lightingMood === "dusk"
-            ? "DUSK"
-            : "GLOW",
-    },
-    {
-      id: "section-audio",
-      index: "03",
-      label: "Audio",
-      status: `${Math.round(settings.masterVolume * 100)}%`,
-    },
-    {
-      id: "section-camera",
-      index: "04",
-      label: "Camera",
-      status: `${settings.cameraDistance.toFixed(1)}m`,
-    },
-    {
-      id: "section-accessibility",
-      index: "05",
-      label: "Display",
-      status: settings.reducedMotion ? "CALM" : "FULL",
-    },
-  ];
-
-  const isPage = variant === "page";
+  const spec = QUALITY_PRESET_CONFIGS[settings.qualityPreset];
+  const mood = VERDANT_LIGHTING_MOODS[settings.lightingMood];
 
   return (
-    <div
-      className={
-        isPage
-          ? "grid items-start gap-7 lg:grid-cols-[224px_minmax(0,1fr)_340px]"
-          : "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_305px]"
-      }
-    >
-      {/* Left Observatory Index Rail (Full Page Console) */}
-      {isPage ? (
-        <nav
-          aria-label="Settings calibration sections"
-          className="etheria-console-card hidden border border-[#d6b779]/22 p-4 lg:sticky lg:top-8 lg:block"
-        >
-          <p className="font-[family-name:var(--font-display)] text-[10px] tracking-[0.28em] text-[#d6b779] uppercase">
-            Calibration Index
-          </p>
-          <div className="mt-3 space-y-1.5">
-            {navItems.map((item) => {
-              const active = focusedSection === item.label;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => scrollToSection(item.id, item.label)}
-                  className={`flex w-full cursor-pointer items-center justify-between border px-3 py-2.5 text-left transition ${
-                    active
-                      ? "border-[#d6b779]/60 bg-[#d6b779]/12 text-[#eef2ea]"
-                      : "border-transparent bg-transparent text-[#8fa59b] hover:border-[#eef2ea]/14 hover:bg-[#0d1c18]/70 hover:text-[#eef2ea]"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] text-[#d6b779]/80">{item.index}</span>
-                    <span className="font-[family-name:var(--font-display)] text-[11px] tracking-[0.14em] uppercase">
-                      {item.label}
-                    </span>
-                  </span>
-                  <span className="ml-2 shrink-0 font-mono text-[9.5px] text-[#62f2c3]">
-                    {item.status}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+    <div className="flex w-full flex-col">
+      {/* Classic Game Horizontal Tab Header (Zelda / Ori / BG3 style) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eef2ea]/12 pb-4">
+        <div className="flex items-center gap-3">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl tracking-[0.22em] text-[#eef2ea] uppercase">
+            Options
+          </h1>
+        </div>
 
-          <div className="mt-5 border-t border-[#eef2ea]/10 pt-4">
-            <button
-              type="button"
-              onClick={handleRestoreDefaults}
-              className="w-full cursor-pointer border border-[#eef2ea]/18 bg-[#081210] px-3 py-2 font-[family-name:var(--font-display)] text-[10px] tracking-[0.2em] text-[#b4c4bc] uppercase transition hover:border-[#d6b779] hover:text-[#eef2ea]"
-            >
-              {resetFlash ? "Defaults Restored" : "Restore Defaults"}
-            </button>
-            <p className="mt-3 font-mono text-[10px] leading-relaxed text-[#6b8278]">
-              Auto-saved locally in browser storage. Changes apply live to The Nexus &amp; Verdant
-              Hollow.
-            </p>
-          </div>
-        </nav>
-      ) : null}
-
-      {/* Center Calibration Deck */}
-      <div className="space-y-9">
-        {/* 01 · Graphics Preset & Render Pipeline Budgets */}
-        <section
-          id="section-graphics"
-          aria-labelledby="graphics-heading"
-          onMouseEnter={() => setFocusedSection("Visuals")}
-          className="scroll-mt-8 space-y-4"
-        >
-          <SectionHeading
-            id="graphics-heading"
-            index="01"
-            title="Graphics Quality Preset"
-            subtitle="Directly drives WebGL pixel ratio, shadow map resolution, terrain geometry, and instanced woodland budgets."
-          />
-
-          <div
-            className="grid gap-3 sm:grid-cols-3"
-            role="radiogroup"
-            aria-label="Graphics quality"
+        <nav aria-label="Settings categories" className="flex items-center gap-1 sm:gap-2">
+          <span
+            aria-hidden="true"
+            className="mr-1 hidden border border-[#eef2ea]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#7c9087] sm:inline-block"
           >
-            {QUALITY_PRESET_LIST.map((option) => {
-              const active = settings.qualityPreset === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setFocusedSection("Visuals");
-                    setQualityPreset(option.id);
-                  }}
-                  className={`relative cursor-pointer border px-4 py-4 text-left transition ${
-                    active
-                      ? "border-[#d6b779] bg-gradient-to-b from-[#d6b779]/18 to-[#0d1b17]/90 text-[#eef2ea] shadow-[0_0_24px_rgba(214,183,121,0.14)]"
-                      : "border-[#eef2ea]/12 bg-[#0a1411]/75 text-[#9eb0a7] hover:border-[#d6b779]/40 hover:bg-[#0e1d18]/85"
-                  }`}
-                >
-                  {active ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-0 left-0 h-2.5 w-2.5 border-t-2 border-l-2 border-[#d6b779]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-0 bottom-0 h-2.5 w-2.5 border-r-2 border-b-2 border-[#d6b779]"
-                      />
-                    </>
-                  ) : null}
+            Q
+          </span>
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectTab(tab.id)}
+                className={`relative cursor-pointer px-3.5 py-2 font-[family-name:var(--font-display)] text-xs tracking-[0.2em] uppercase transition-colors ${
+                  active ? "text-[#eef2ea]" : "text-[#80958b] hover:text-[#cbd8d1]"
+                }`}
+              >
+                {tab.label}
+                {active ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 -bottom-[17px] h-[2px] bg-[#d6b779] shadow-[0_0_10px_rgba(214,183,121,0.65)]"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+          <span
+            aria-hidden="true"
+            className="ml-1 hidden border border-[#eef2ea]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#7c9087] sm:inline-block"
+          >
+            E
+          </span>
+        </nav>
+      </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-[family-name:var(--font-display)] text-xs tracking-[0.24em] uppercase">
-                      {option.label}
-                    </span>
-                    <span
-                      className={`font-mono text-[9.5px] tracking-[0.14em] ${
-                        active ? "text-[#d6b779]" : "text-[#6d8178]"
+      {/* Main Content Pane — Crisp Borderless Horizontal Game Rows */}
+      <div className="min-h-[340px] divide-y divide-[#eef2ea]/[0.07] py-3">
+        {activeTab === "display" ? (
+          <>
+            <SettingRow
+              label="Graphics Quality"
+              active={focusedRow === "quality"}
+              onFocusInfo={() => {
+                setFocusedRow("quality");
+                setHintText(
+                  `${spec.label}: ${spec.summary} (${spec.dprRange[1].toFixed(2)}× DPR, ${
+                    spec.shadowsEnabled ? `${spec.shadowMapSize}² shadows` : "shadows off"
+                  }, ${Math.round(spec.foliageDensityMultiplier * 100)}% foliage).`,
+                );
+              }}
+            >
+              <div
+                role="radiogroup"
+                aria-label="Graphics quality"
+                className="inline-flex border border-[#eef2ea]/14 bg-[#070f0d]/85 p-0.5"
+              >
+                {QUALITY_PRESET_LIST.map((option) => {
+                  const active = settings.qualityPreset === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        setQualityPreset(option.id);
+                        setHintText(
+                          `${option.label}: ${option.summary} (${option.dprRange[1].toFixed(2)}× DPR, ${
+                            option.shadowsEnabled
+                              ? `${option.shadowMapSize}² shadows`
+                              : "shadows off"
+                          }).`,
+                        );
+                      }}
+                      className={`cursor-pointer px-4 py-1.5 text-xs tracking-[0.14em] uppercase transition-colors ${
+                        active
+                          ? "bg-[#d6b779]/22 text-[#f4e4bd] shadow-[inset_0_0_0_1px_rgba(214,183,121,0.65)]"
+                          : "text-[#8ea399] hover:text-[#eef2ea]"
                       }`}
                     >
-                      {option.shortTag}
-                    </span>
-                  </div>
-                  <span className="mt-2 block text-[11.5px] leading-relaxed text-[#9eb0a7]">
-                    {option.summary}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </SettingRow>
 
-          {/* Synced Render Pipeline Budget Visualizer */}
-          <RenderPipelineBudgets
-            qualityPreset={settings.qualityPreset}
-            showLiveRuntime={variant === "modal"}
-          />
-        </section>
-
-        {/* 02 · Verdant Hollow Atmosphere */}
-        <section
-          id="section-atmosphere"
-          aria-labelledby="mood-heading"
-          onMouseEnter={() => setFocusedSection("Atmosphere")}
-          className="scroll-mt-8 space-y-4"
-        >
-          <SectionHeading
-            id="mood-heading"
-            index="02"
-            title="Verdant Hollow Atmosphere"
-            subtitle="Select the celestial sky dome, directional sun angle, fog tint, and lantern luminance for Verdant Hollow."
-          />
-
-          <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Lighting mood">
-            {LIGHTING_MOOD_LIST.map((mood) => {
-              const active = settings.lightingMood === mood.id;
-              return (
-                <button
-                  key={mood.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setFocusedSection("Atmosphere");
-                    updateSettings({ lightingMood: mood.id });
-                  }}
-                  className={`group relative cursor-pointer overflow-hidden border text-left transition ${
-                    active
-                      ? "border-[#62f2c3] bg-[#0e201b]/90 text-[#eef2ea] shadow-[0_0_24px_rgba(98,242,195,0.14)]"
-                      : "border-[#eef2ea]/12 bg-[#0a1411]/75 text-[#9eb0a7] hover:border-[#62f2c3]/40"
-                  }`}
-                >
-                  {/* Real sky-gradient atmospheric swatch strip */}
-                  <div
-                    aria-hidden="true"
-                    className="relative h-12 w-full border-b border-[#eef2ea]/12"
-                    style={{
-                      background: `linear-gradient(180deg, ${mood.skyTop} 0%, ${mood.skyMid} 58%, ${mood.skyHorizon} 100%)`,
-                    }}
-                  >
-                    <span
-                      className="absolute top-3 right-4 h-3.5 w-3.5 rounded-full"
-                      style={{
-                        backgroundColor: mood.sunColor,
-                        boxShadow: `0 0 12px ${mood.sunColor}`,
+            <SettingRow
+              label="Forest Atmosphere"
+              active={focusedRow === "mood"}
+              onFocusInfo={() => {
+                setFocusedRow("mood");
+                setHintText(`${mood.label}: ${mood.description}`);
+              }}
+            >
+              <div
+                role="radiogroup"
+                aria-label="Lighting mood"
+                className="inline-flex flex-wrap border border-[#eef2ea]/14 bg-[#070f0d]/85 p-0.5"
+              >
+                {LIGHTING_MOOD_LIST.map((m) => {
+                  const active = settings.lightingMood === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        updateSettings({ lightingMood: m.id });
+                        setHintText(`${m.label}: ${m.description}`);
                       }}
-                    />
-                    {mood.showStars ? (
-                      <>
-                        <span className="absolute top-2.5 left-4 h-1 w-1 rounded-full bg-[#dff8ff]/90" />
-                        <span className="absolute top-5 left-10 h-0.5 w-0.5 rounded-full bg-[#dff8ff]/75" />
-                        <span className="absolute top-3 left-16 h-1 w-1 rounded-full bg-[#dff8ff]/80" />
-                      </>
-                    ) : null}
-                  </div>
+                      className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs tracking-[0.1em] transition-colors ${
+                        active
+                          ? "bg-[#4b947a]/28 text-[#eef2ea] shadow-[inset_0_0_0_1px_rgba(98,242,195,0.6)]"
+                          : "text-[#8ea399] hover:text-[#eef2ea]"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full"
+                        style={{
+                          backgroundColor: m.sunColor,
+                          boxShadow: active ? `0 0 8px ${m.sunColor}` : "none",
+                        }}
+                      />
+                      <span>{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </SettingRow>
 
-                  <div className="px-4 py-3.5">
-                    <span className="block font-[family-name:var(--font-display)] text-xs tracking-[0.2em] uppercase">
-                      {mood.label}
-                    </span>
-                    <span className="mt-1.5 block text-[11.5px] leading-relaxed text-[#9eb0a7]">
-                      {mood.description}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+            <SettingRow
+              label="Reduced Motion"
+              active={focusedRow === "motion"}
+              onFocusInfo={() => {
+                setFocusedRow("motion");
+                setHintText(
+                  "Softens camera interpolation, floating particle drift, and interface transitions.",
+                );
+              }}
+            >
+              <GameSwitch
+                ariaLabel="Reduced Motion"
+                checked={settings.reducedMotion}
+                onToggle={() => setReducedMotion(!settings.reducedMotion)}
+              />
+            </SettingRow>
 
-        {/* 03 · Audio Channels */}
-        <section
-          id="section-audio"
-          aria-labelledby="audio-heading"
-          onMouseEnter={() => setFocusedSection("Audio")}
-          className="scroll-mt-8 space-y-4"
-        >
-          <SectionHeading
-            id="audio-heading"
-            index="03"
-            title="Audio Channels"
-            subtitle="Balance ETHERIA's synthesized ambient soundscape, forest acoustics, and discovery resonance."
-          />
+            <SettingRow
+              label="Audio Clue Captions"
+              active={focusedRow === "captions"}
+              onFocusInfo={() => {
+                setFocusedRow("captions");
+                setHintText(
+                  "Shows brief on-screen captions for creature calls, shrine resonance, and ambient chimes.",
+                );
+              }}
+            >
+              <GameSwitch
+                ariaLabel="Audio Clue Captions"
+                checked={settings.audioCaptions}
+                onToggle={() => updateSettings({ audioCaptions: !settings.audioCaptions })}
+              />
+            </SettingRow>
 
-          <div className="etheria-console-card space-y-4 border border-[#eef2ea]/12 p-5">
+            <SettingRow
+              label="Fullscreen Mode"
+              active={focusedRow === "fullscreen"}
+              onFocusInfo={() => {
+                setFocusedRow("fullscreen");
+                setHintText("Expand ETHERIA across your full desktop display.");
+              }}
+            >
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="cursor-pointer border border-[#eef2ea]/20 bg-[#081210]/80 px-4 py-1.5 text-xs tracking-[0.16em] text-[#dce7e1] uppercase transition hover:border-[#d6b779] hover:text-[#eef2ea]"
+              >
+                {isFullscreen ? "Windowed" : "Fullscreen"}
+              </button>
+            </SettingRow>
+          </>
+        ) : null}
+
+        {activeTab === "audio" ? (
+          <>
             {(
               [
                 {
                   key: "masterVolume",
                   label: "Master Volume",
-                  sublabel: "Global output bus",
-                  accent: "gold",
+                  hint: "Controls overall output volume across all music, environment, and effect channels.",
                 },
                 {
                   key: "musicVolume",
-                  label: "Music Volume",
-                  sublabel: "Harmonic pads & motifs",
-                  accent: "emerald",
+                  label: "Music",
+                  hint: "Ambient sanctuary pads and Verdant Hollow harmonic motifs.",
                 },
                 {
                   key: "ambienceVolume",
-                  label: "Ambience Volume",
-                  sublabel: "Wind, river & cavern air",
-                  accent: "emerald",
+                  label: "Environment Ambience",
+                  hint: "Forest breeze, flowing river current, and cavern acoustics.",
                 },
                 {
                   key: "sfxVolume",
-                  label: "Effects Volume",
-                  sublabel: "Footsteps, shrines & chimes",
-                  accent: "gold",
+                  label: "Sound Effects",
+                  hint: "Footsteps, creature chimes, shrine awakening, and portal transitions.",
                 },
               ] as const
             ).map((item) => (
-              <BrassSlider
+              <SettingRow
                 key={item.key}
                 label={item.label}
-                sublabel={item.sublabel}
-                min={0}
-                max={1}
-                step={0.05}
-                value={settings[item.key]}
-                displayValue={`${Math.round(settings[item.key] * 100)}%`}
-                accent={item.accent}
-                onFocusSection={() => setFocusedSection("Audio")}
-                onChange={(val) => updateSettings({ [item.key]: val })}
-              />
+                active={focusedRow === item.key}
+                onFocusInfo={() => {
+                  setFocusedRow(item.key);
+                  setHintText(item.hint);
+                }}
+              >
+                <GameSlider
+                  ariaLabel={item.label}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={settings[item.key]}
+                  displayValue={`${Math.round(settings[item.key] * 100)}%`}
+                  onChange={(val) => updateSettings({ [item.key]: val })}
+                />
+              </SettingRow>
             ))}
-          </div>
-        </section>
 
-        {/* 04 · Camera & Controls */}
-        <section
-          id="section-camera"
-          aria-labelledby="camera-heading"
-          onMouseEnter={() => setFocusedSection("Camera")}
-          className="scroll-mt-8 space-y-4"
-        >
-          <SectionHeading
-            id="camera-heading"
-            index="04"
-            title="Camera & Controls"
-            subtitle="Tune third-person orbit responsiveness and follow distance; watch the live rig schematic update."
-          />
+            <SettingRow
+              label="Audio Preview"
+              active={focusedRow === "soundtest"}
+              onFocusInfo={() => {
+                setFocusedRow("soundtest");
+                setHintText("Play a harmonic discovery chime to audition your current volume mix.");
+              }}
+            >
+              <button
+                type="button"
+                onClick={handleTestSound}
+                className="cursor-pointer border border-[#d6b779]/45 bg-[#d6b779]/10 px-4 py-1.5 text-xs tracking-[0.16em] text-[#ecd8a8] uppercase transition hover:border-[#d6b779] hover:bg-[#d6b779]/20"
+              >
+                {savedToast === "chime" ? "Playing..." : "Test Sound"}
+              </button>
+            </SettingRow>
+          </>
+        ) : null}
 
-          <div className="etheria-console-card space-y-5 border border-[#eef2ea]/12 p-5">
-            <BrassSlider
+        {activeTab === "controls" ? (
+          <>
+            <SettingRow
               label="Mouse Sensitivity"
-              sublabel="Orbit & look speed"
-              min={0.3}
-              max={2.2}
-              step={0.1}
-              value={settings.mouseSensitivity}
-              displayValue={`${settings.mouseSensitivity.toFixed(1)}×`}
-              accent="gold"
-              onFocusSection={() => setFocusedSection("Camera")}
-              onChange={(val) => updateSettings({ mouseSensitivity: val })}
-            />
+              active={focusedRow === "sensitivity"}
+              onFocusInfo={() => {
+                setFocusedRow("sensitivity");
+                setHintText("Adjusts camera look speed while orbiting around your traveler.");
+              }}
+            >
+              <GameSlider
+                ariaLabel="Mouse Sensitivity"
+                min={0.3}
+                max={2.2}
+                step={0.1}
+                value={settings.mouseSensitivity}
+                displayValue={`${settings.mouseSensitivity.toFixed(1)}×`}
+                onChange={(val) => updateSettings({ mouseSensitivity: val })}
+              />
+            </SettingRow>
 
-            <BrassSlider
-              label="Default Camera Distance"
-              sublabel="Centered follow radius"
-              min={4.5}
-              max={11}
-              step={0.5}
-              value={settings.cameraDistance}
-              displayValue={`${settings.cameraDistance.toFixed(1)}m`}
-              accent="emerald"
-              onFocusSection={() => setFocusedSection("Camera")}
-              onChange={(val) => updateSettings({ cameraDistance: val })}
-            />
+            <SettingRow
+              label="Camera Distance"
+              active={focusedRow === "distance"}
+              onFocusInfo={() => {
+                setFocusedRow("distance");
+                setHintText(
+                  "Default third-person follow distance (you can also zoom live with the scroll wheel).",
+                );
+              }}
+            >
+              <GameSlider
+                ariaLabel="Camera Distance"
+                min={4.5}
+                max={11}
+                step={0.5}
+                value={settings.cameraDistance}
+                displayValue={`${settings.cameraDistance.toFixed(1)} m`}
+                onChange={(val) => updateSettings({ cameraDistance: val })}
+              />
+            </SettingRow>
 
-            {/* Engraved expedition keycap strip */}
-            <div className="border-t border-[#eef2ea]/10 pt-4">
-              <p className="font-[family-name:var(--font-display)] text-[10px] tracking-[0.24em] text-[#8da399] uppercase">
-                Expedition Keybindings
+            <div className="px-5 pt-4 pb-2">
+              <p className="mb-3 font-[family-name:var(--font-display)] text-[11px] tracking-[0.22em] text-[#8da299] uppercase">
+                Keybindings
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {CONTROL_KEYCAPS.map((item) => (
+              <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+                {KEYBINDINGS.map((kb) => (
                   <div
-                    key={item.key}
-                    className="flex items-center gap-2 border border-[#eef2ea]/12 bg-[#07110e] px-2.5 py-1.5 text-[11px]"
+                    key={kb.action}
+                    className="flex items-center justify-between border-b border-[#eef2ea]/[0.06] py-1.5 text-xs"
                   >
-                    <kbd className="border border-[#d6b779]/40 bg-[#d6b779]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#ecd5a2]">
-                      {item.key}
+                    <span className="text-[#a8bab1]">{kb.action}</span>
+                    <kbd className="border border-[#eef2ea]/18 bg-[#081210] px-2 py-0.5 font-mono text-[11px] text-[#e8d29e]">
+                      {kb.keys}
                     </kbd>
-                    <span className="text-[#9eb0a7]">{item.action}</span>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </section>
+          </>
+        ) : null}
 
-        {/* 05 · Accessibility & Display */}
-        <section
-          id="section-accessibility"
-          aria-labelledby="accessibility-heading"
-          onMouseEnter={() => setFocusedSection("Display")}
-          className="scroll-mt-8 space-y-4"
-        >
-          <SectionHeading
-            id="accessibility-heading"
-            index="05"
-            title="Accessibility & Display"
-            subtitle="Comfort switches, audio clue captions, and full-viewport exploration controls."
-          />
-
-          <div className="etheria-console-card divide-y divide-[#eef2ea]/10 border border-[#eef2ea]/12 px-5">
-            <div className="flex items-center justify-between gap-4 py-4">
-              <div>
-                <p className="text-xs font-medium tracking-[0.16em] text-[#eef2ea] uppercase">
-                  Reduced Motion
-                </p>
-                <p className="mt-0.5 text-xs text-[#8fa59b]">
-                  Softens camera interpolation, particle drift, and UI animations.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={settings.reducedMotion}
-                onClick={() => {
-                  setFocusedSection("Display");
-                  setReducedMotion(!settings.reducedMotion);
-                }}
-                className={`flex shrink-0 cursor-pointer items-center gap-2.5 border px-3 py-1.5 text-[11px] tracking-[0.18em] uppercase transition ${
-                  settings.reducedMotion
-                    ? "border-[#d6b779] bg-[#d6b779]/16 text-[#eef2ea]"
-                    : "border-[#eef2ea]/16 bg-[#081210] text-[#9eb0a7] hover:border-[#eef2ea]/35"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full border transition ${
-                    settings.reducedMotion
-                      ? "border-[#d6b779] bg-[#d6b779]/35"
-                      : "border-[#eef2ea]/25 bg-[#0d1915]"
-                  }`}
+        {activeTab === "engine" ? (
+          <div className="px-5 py-3">
+            <div className="grid gap-x-10 divide-y divide-[#eef2ea]/[0.07] sm:grid-cols-2 sm:divide-y-0">
+              {(
+                [
+                  ["Active Quality Preset", `${spec.label} (${spec.targetHardware})`],
+                  [
+                    "Pixel Ratio (DPR)",
+                    `${spec.dprRange[0].toFixed(2)}× – ${spec.dprRange[1].toFixed(2)}×`,
+                  ],
+                  [
+                    "Shadow Map",
+                    spec.shadowsEnabled ? `${spec.shadowMapSize}² Texel-Snapped PCF` : "Disabled",
+                  ],
+                  ["Anti-Aliasing", spec.antialias ? "WebGL MSAA" : "Off"],
+                  [
+                    "Terrain Grid",
+                    `${spec.terrainSegments.verdant}×${spec.terrainSegments.verdant} Verdant · ${spec.terrainSegments.nexus}² Nexus`,
+                  ],
+                  [
+                    "Instanced Foliage",
+                    `${Math.round(spec.foliageDensityMultiplier * 100)}% (${spec.foliageAttemptBudget} scatter slots)`,
+                  ],
+                  [
+                    "Horizon Draw Fog",
+                    `${Math.round(spec.fogDistanceScale * 100)}% (${Math.round(125 * spec.fogDistanceScale)}m Verdant)`,
+                  ],
+                  ["Atmosphere Profile", mood.label],
+                ] as const
+              ).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="flex items-baseline justify-between gap-4 border-b border-[#eef2ea]/[0.07] py-3 text-xs"
                 >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full transition-transform ${
-                      settings.reducedMotion
-                        ? "translate-x-3.5 bg-[#f2d79c]"
-                        : "translate-x-0.5 bg-[#7a8f85]"
-                    }`}
-                  />
-                </span>
-                <span>{settings.reducedMotion ? "Enabled" : "Off"}</span>
-              </button>
+                  <span className="text-[#8ea399]">{k}</span>
+                  <span className="text-right font-mono text-[#eef2ea] tabular-nums">{v}</span>
+                </div>
+              ))}
             </div>
 
-            <div className="flex items-center justify-between gap-4 py-4">
-              <div>
-                <p className="text-xs font-medium tracking-[0.16em] text-[#eef2ea] uppercase">
-                  Audio Clue Captions
-                </p>
-                <p className="mt-0.5 text-xs text-[#8fa59b]">
-                  Displays subtle text captions for creature calls, chimes, and shrine resonance.
-                </p>
+            {variant === "modal" && liveMetrics ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2ea]/10 pt-3 font-mono text-[11px] text-[#8ea59b] tabular-nums">
+                <span className="tracking-[0.14em] text-[#62f2c3] uppercase">Live Renderer</span>
+                <div className="flex flex-wrap gap-4">
+                  <span>{liveMetrics.fps} FPS</span>
+                  <span>{liveMetrics.frameTimeMs.toFixed(1)} ms</span>
+                  <span>{liveMetrics.drawCalls} draw calls</span>
+                  <span>{liveMetrics.triangles.toLocaleString()} triangles</span>
+                </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={settings.audioCaptions}
-                onClick={() => {
-                  setFocusedSection("Display");
-                  updateSettings({ audioCaptions: !settings.audioCaptions });
-                }}
-                className={`flex shrink-0 cursor-pointer items-center gap-2.5 border px-3 py-1.5 text-[11px] tracking-[0.18em] uppercase transition ${
-                  settings.audioCaptions
-                    ? "border-[#62f2c3] bg-[#4b947a]/22 text-[#eef2ea]"
-                    : "border-[#eef2ea]/16 bg-[#081210] text-[#9eb0a7] hover:border-[#eef2ea]/35"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full border transition ${
-                    settings.audioCaptions
-                      ? "border-[#62f2c3] bg-[#62f2c3]/30"
-                      : "border-[#eef2ea]/25 bg-[#0d1915]"
-                  }`}
-                >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full transition-transform ${
-                      settings.audioCaptions
-                        ? "translate-x-3.5 bg-[#8cfce0]"
-                        : "translate-x-0.5 bg-[#7a8f85]"
-                    }`}
-                  />
-                </span>
-                <span>{settings.audioCaptions ? "Enabled" : "Off"}</span>
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-4">
-              <div>
-                <p className="text-xs font-medium tracking-[0.16em] text-[#eef2ea] uppercase">
-                  Fullscreen Display
-                </p>
-                <p className="mt-0.5 text-xs text-[#8fa59b]">
-                  Expand ETHERIA across your full desktop viewport.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                className="shrink-0 cursor-pointer border border-[#d6b779]/35 bg-[#081210] px-4 py-2 font-[family-name:var(--font-display)] text-[11px] tracking-[0.2em] text-[#e5cfa0] uppercase transition hover:border-[#d6b779] hover:bg-[#d6b779]/15 hover:text-[#eef2ea]"
-              >
-                {isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-              </button>
-            </div>
+            ) : null}
           </div>
-
-          {/* Mobile / modal Restore Defaults bar */}
-          <div className={isPage ? "flex justify-end lg:hidden" : "flex justify-end"}>
-            <button
-              type="button"
-              onClick={handleRestoreDefaults}
-              className="cursor-pointer border border-[#eef2ea]/18 bg-[#081210] px-4 py-2 font-[family-name:var(--font-display)] text-[10px] tracking-[0.22em] text-[#b4c4bc] uppercase transition hover:border-[#d6b779] hover:text-[#eef2ea]"
-            >
-              {resetFlash ? "Defaults Restored" : "Restore Defaults"}
-            </button>
-          </div>
-        </section>
+        ) : null}
       </div>
 
-      {/* Right Sticky Live Visual Stage */}
-      <div className="order-first lg:sticky lg:top-8 lg:order-last">
-        <SettingsVisualStage settings={settings} focusedSection={focusedSection} />
+      {/* Contextual Description Strip (Classic Elden Ring / Zelda / Ori bottom tooltip) */}
+      <div className="flex items-center gap-3 border-t border-[#eef2ea]/12 bg-[#050b09]/55 px-5 py-3">
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{
+            background: `linear-gradient(135deg, ${mood.skyHorizon}, ${mood.sunColor})`,
+          }}
+        />
+        <p className="text-xs leading-relaxed text-[#a8bab1]">{hintText}</p>
+      </div>
+
+      {/* Authentic Game Bottom Action / Hotkey Bar */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-4">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex cursor-pointer items-center gap-2 text-[#cbd8d1] transition hover:text-[#eef2ea]"
+            >
+              <kbd className="border border-[#eef2ea]/22 bg-[#081210] px-1.5 py-0.5 font-mono text-[10px] text-[#d6b779]">
+                ESC
+              </kbd>
+              <span className="tracking-[0.14em] uppercase">Back</span>
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="flex cursor-pointer items-center gap-2 text-[#9eb0a7] transition hover:text-[#eef2ea]"
+          >
+            <kbd className="border border-[#eef2ea]/22 bg-[#081210] px-1.5 py-0.5 font-mono text-[10px] text-[#d6b779]">
+              R
+            </kbd>
+            <span className="tracking-[0.14em] uppercase">
+              {savedToast === "reset" ? "Defaults Restored" : "Restore Defaults"}
+            </span>
+          </button>
+        </div>
+
+        <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#6d8278] uppercase">
+          Changes saved automatically
+        </span>
       </div>
     </div>
   );

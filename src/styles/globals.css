@@ -149,49 +149,43 @@ body {
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
 
-.etheria-slider {
+.etheria-game-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 3px;
   width: 100%;
-  border-radius: 1px;
+  border-radius: 999px;
   cursor: pointer;
   outline: none;
-  border: 1px solid rgba(214, 183, 121, 0.22);
 }
 
-.etheria-slider:focus-visible {
-  box-shadow: 0 0 0 2px rgba(98, 242, 195, 0.45);
+.etheria-game-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(214, 183, 121, 0.45);
 }
 
-.etheria-slider::-webkit-slider-thumb {
+.etheria-game-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 2px;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #f5dfab 0%, #d6b779 60%, #997b42 100%);
-  border: 1.5px solid #081210;
-  box-shadow: 0 0 10px rgba(214, 183, 121, 0.55);
-  transition:
-    transform 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.etheria-slider:hover::-webkit-slider-thumb {
-  transform: rotate(45deg) scale(1.12);
-  box-shadow: 0 0 14px rgba(214, 183, 121, 0.8);
-}
-
-.etheria-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  border-radius: 2px;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg, #f5dfab 0%, #d6b779 60%, #997b42 100%);
-  border: 1.5px solid #081210;
-  box-shadow: 0 0 10px rgba(214, 183, 121, 0.55);
+  border-radius: 999px;
+  background: #f2dca6;
+  border: 2px solid #091311;
+  box-shadow: 0 0 8px rgba(214, 183, 121, 0.65);
+  transition: transform 140ms ease;
+}
+
+.etheria-game-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+.etheria-game-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #f2dca6;
+  border: 2px solid #091311;
+  box-shadow: 0 0 8px rgba(214, 183, 121, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {
