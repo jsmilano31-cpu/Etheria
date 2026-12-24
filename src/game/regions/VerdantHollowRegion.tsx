@@ -369,20 +369,22 @@ function WhisperingShrineStructure({ activated }: { activated: boolean }) {
 function AbandonedHamletCluster() {
   const castShadows = useGameUIStore((state) => state.qualityPreset !== "low");
   const y = getTerrainHeight("region.verdant_hollow", -28, 8);
+  const groundY = (lx: number, lz: number, offset = 0) =>
+    getTerrainHeight("region.verdant_hollow", -28 + lx, 8 + lz) - y + offset;
 
   return (
     <group position={[-28, y, 8]}>
       {/* Cobblestone village square center medallion */}
       <SafeGLTFModel
         url={MODEL_PATHS.nature.pathStoneCircle}
-        position={[0.6, 0.03, 0]}
+        position={[0.2, groundY(0.2, 0, 0.03), 0]}
         scale={[6.4, 1.0, 6.4]}
         tint="#7d948a"
         castShadow={false}
       />
 
       {/* Storybook Cottage 1 (west-northwest): Quaternius CC0 Teal-Shingle Fantasy House */}
-      <group position={[-6.4, -0.05, -4.6]} rotation={[0, 0.58, 0]}>
+      <group position={[-6.4, groundY(-6.4, -4.6, -0.05), -4.6]} rotation={[0, 0.58, 0]}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[2.35, 3.2, 2.85]} position={[0, 3.2, 0]} />
         </RigidBody>
@@ -396,7 +398,7 @@ function AbandonedHamletCluster() {
       </group>
 
       {/* Storybook Cottage 2 (south-west): Quaternius CC0 Teal-Shingle Fantasy House */}
-      <group position={[-6.8, -0.05, 5.2]} rotation={[0, 1.32, 0]}>
+      <group position={[-6.8, groundY(-6.8, 5.2, -0.05), 5.2]} rotation={[0, 1.32, 0]}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[2.35, 3.2, 2.85]} position={[0, 3.2, 0]} />
         </RigidBody>
@@ -410,7 +412,7 @@ function AbandonedHamletCluster() {
       </group>
 
       {/* Northern Hamlet Timber Barn & Stone Chimney: Quaternius CC0 Fantasy Stable */}
-      <group position={[2.2, -0.05, -7.8]} rotation={[0, -0.25, 0]}>
+      <group position={[1.2, groundY(1.2, -7.8, -0.05), -7.8]} rotation={[0, -0.25, 0]}>
         <RigidBody type="fixed" colliders={false}>
           <CuboidCollider args={[3.9, 2.3, 2.7]} position={[-2.1, 2.3, 0.3]} />
         </RigidBody>
@@ -425,17 +427,17 @@ function AbandonedHamletCluster() {
 
       {/* Sheltering Hero Ancient Woodland Tree framing the western edge of the village */}
       <AncientForestTree
-        position={[-11.8, -0.15, 0.5]}
+        position={[-11.8, groundY(-11.8, 0.5, -0.15), 0.5]}
         scale={0.95}
         rotationY={0.7}
         variant="sunlit"
       />
 
-      {/* Weathered emerald market stall & timber log pile framing the village square */}
+      {/* Weathered emerald market stall & timber log pile set cleanly back on the dry village terrace */}
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.stallGreen}
-        position={[5.6, 0, -0.8]}
-        rotation={[0, -1.25, 0]}
+        position={[2.0, groundY(2.0, -3.2), -3.2]}
+        rotation={[0, -0.65, 0]}
         scale={2.4}
         tint="#8eb89d"
         collider={{ shape: "cuboid", halfExtents: [0.46, 0.55, 0.46] }}
@@ -443,7 +445,7 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.logStackLarge}
-        position={[-2.6, 0, -6.2]}
+        position={[-2.8, groundY(-2.8, -6.0), -6.0]}
         rotation={[0, 0.4, 0]}
         scale={2.4}
         tint="#9fa694"
@@ -453,18 +455,18 @@ function AbandonedHamletCluster() {
 
       {/* Central dry village fountain & Hearth Ledger Obelisk */}
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[1.6, 0.7, 1.6]} position={[0.6, 0.7, 0]} />
+        <CuboidCollider args={[1.6, 0.7, 1.6]} position={[0.4, 0.7, 0]} />
       </RigidBody>
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.fountainRound}
-        position={[0.6, 0, 0]}
+        position={[0.4, groundY(0.4, 0), 0]}
         scale={1.75}
         tint="#9cb0a5"
         castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.pillarObelisk}
-        position={[1.0, 0.1, -0.5]}
+        position={[0.8, groundY(0.8, -0.5, 0.1), -0.5]}
         scale={2.1}
         tint="#8ec4b0"
         emissive="#47d9aa"
@@ -473,11 +475,11 @@ function AbandonedHamletCluster() {
         castShadow={castShadows}
       />
 
-      {/* Abandoned cart, rustic fences, benches, wildflowers & warm village lanterns */}
+      {/* Abandoned cart, rustic fences, bench, wildflowers & lanterns grounded well clear of the river */}
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.cart}
-        position={[4.6, 0, 3.8]}
-        rotation={[0, -0.8, 0]}
+        position={[1.2, groundY(1.2, 4.6), 4.6]}
+        rotation={[0, -0.65, 0]}
         scale={2.2}
         tint="#adb29c"
         collider={{ shape: "cuboid", halfExtents: [0.42, 0.3, 0.52] }}
@@ -485,16 +487,16 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.fenceBroken}
-        position={[5.2, 0, -3.5]}
-        rotation={[0, 0.3, 0]}
-        scale={2.6}
+        position={[-4.4, groundY(-4.4, 2.2), 2.2]}
+        rotation={[0, 1.4, 0]}
+        scale={2.4}
         tint="#9ca692"
         collider={{ shape: "cuboid", halfExtents: [0.48, 0.28, 0.12] }}
         castShadow={castShadows}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.fence}
-        position={[2.4, 0, 6.2]}
+        position={[-1.2, groundY(-1.2, 6.0), 6.0]}
         rotation={[0, -0.18, 0]}
         scale={2.6}
         tint="#9ca692"
@@ -503,8 +505,8 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.ruins.bench}
-        position={[-1.8, 0, 4.4]}
-        rotation={[0, 0.5, 0]}
+        position={[-2.2, groundY(-2.2, 3.6), 3.6]}
+        rotation={[0, 0.55, 0]}
         scale={2.2}
         tint="#a3ad9a"
         collider={{ shape: "cuboid", halfExtents: [0.38, 0.22, 0.18] }}
@@ -512,7 +514,7 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.lantern}
-        position={[3.4, 0, 0.4]}
+        position={[2.4, groundY(2.4, 0.8), 0.8]}
         scale={2.2}
         emissive="#f4cc7a"
         emissiveIntensity={0.9}
@@ -521,7 +523,7 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.hamlet.lantern}
-        position={[-3.4, 0, 1.4]}
+        position={[-3.4, groundY(-3.4, 1.4), 1.4]}
         scale={2.1}
         emissive="#f4cc7a"
         emissiveIntensity={0.85}
@@ -530,18 +532,18 @@ function AbandonedHamletCluster() {
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.flowerYellow}
-        position={[-3.2, 0, -1.8]}
+        position={[-3.2, groundY(-3.2, -1.8), -1.8]}
         scale={2.6}
         castShadow={false}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.flowerPurple}
-        position={[2.8, 0, 4.8]}
+        position={[2.0, groundY(2.0, 3.2), 3.2]}
         scale={2.5}
         castShadow={false}
       />
       <pointLight
-        position={[3.4, 2.8, 0.4]}
+        position={[2.4, 2.8, 0.8]}
         color="#ffd88a"
         intensity={4.2}
         distance={16}
