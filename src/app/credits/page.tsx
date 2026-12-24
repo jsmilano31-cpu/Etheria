@@ -26,8 +26,9 @@ export default function CreditsPage() {
           Stylized low-poly environment, ruin, hamlet, castle, and rigged character models sourced
           from <strong>Kenney</strong> (<code>kenney.nl</code>): Nature Kit 2.1, Fantasy Town Kit
           2.0, Castle Kit 2.0, Graveyard Kit 5.0, and Mini Characters 2.0; plus stylized fantasy
-          architecture, arched bridge, wooden dock, and weeping willow models by{" "}
-          <strong>Quaternius</strong> and ancient stone archways by <strong>Kay Lousberg</strong>{" "}
+          architecture, arched bridge, wooden dock, weeping willow, faceted rock formations, and
+          carved magic rune monolith by <strong>Quaternius</strong>, ancient stone archways by{" "}
+          <strong>Kay Lousberg</strong>, and faceted crystal clusters by <strong>iPoly3D</strong>{" "}
           via Poly Pizza (all CC0 1.0). Full per-asset documentation is maintained in{" "}
           <code>docs/ASSET_CREDITS.md</code>.
         </p>
@@ -54,6 +55,18 @@ export default function CreditsPage() {
             <strong>Floating Island</strong> by <strong>J-Toastie</strong> via{" "}
             <a
               href="https://poly.pizza/m/HnfcEtSmUC"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#d6b779] underline decoration-[#d6b779]/40 underline-offset-4 hover:text-[#eef2ea]"
+            >
+              Poly Pizza
+            </a>{" "}
+            (CC-BY 3.0).
+          </li>
+          <li>
+            <strong>Stalactites &amp; gems</strong> by <strong>QuestionMark</strong> via{" "}
+            <a
+              href="https://poly.pizza/m/8M4vy4qjdtK"
               target="_blank"
               rel="noreferrer"
               className="text-[#d6b779] underline decoration-[#d6b779]/40 underline-offset-4 hover:text-[#eef2ea]"

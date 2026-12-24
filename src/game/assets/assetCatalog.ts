@@ -119,6 +119,14 @@ export const MODEL_PATHS = {
     hero: "/assets/models/islands/floating-island-hero.glb",
     spire: "/assets/models/islands/floating-island-spire.glb",
   },
+  cave: {
+    crystalCaveArch: "/assets/models/cave/crystal-cave-arch.glb",
+    magicRuneStone: "/assets/models/cave/magic-rune-stone.glb",
+    rockCragCluster: "/assets/models/cave/rock-crag-cluster.glb",
+    rockBoulderMoss: "/assets/models/cave/rock-boulder-moss.glb",
+    crystalClusterA: "/assets/models/cave/crystal-cluster-a.glb",
+    crystalClusterB: "/assets/models/cave/crystal-cluster-b.glb",
+  },
 } as const;
 
 export type AvatarKey = keyof typeof MODEL_PATHS.characters;

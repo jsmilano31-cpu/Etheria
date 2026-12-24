@@ -153,46 +153,244 @@ export function StylizedVerdantStream() {
   );
 }
 
+const WATERFALL_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    // Gentle outward billow along the falling curtain
+    float curtainBow = sin(uv.y * 3.14159) * 0.24;
+    float flutter = sin(uv.y * 12.0 + uTime * 7.5 + uv.x * 5.0) * 0.035;
+    pos.z += curtainBow + flutter;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const WATERFALL_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    // Downward cascading streaks (uv.y = 1 at top lip, 0 at splash pool)
+    float flowY = vUv.y * 5.5 + uTime * 2.85;
+    float flowY2 = vUv.y * 9.0 + uTime * 4.4;
+    float streakA = sin(vUv.x * 20.0 + sin(flowY * 2.2) * 0.8) * 0.5 + 0.5;
+    float streakB = sin(vUv.x * 34.0 - cos(flowY2 * 1.9) * 0.7) * 0.5 + 0.5;
+    float foamBands = smoothstep(0.58, 0.94, streakA * 0.58 + streakB * 0.42);
+
+    // Bright foam crest at the top rock lip & frothy splash at the base
+    float crestFoam = smoothstep(0.84, 1.0, vUv.y) * 0.78;
+    float baseSplash = smoothstep(0.24, 0.0, vUv.y) * 0.88;
+    float edgeFade = 1.0 - smoothstep(0.76, 1.0, abs(vUv.x - 0.5) * 2.0);
+
+    vec3 deepAqua = vec3(0.18, 0.76, 0.78);
+    vec3 brightMint = vec3(0.42, 0.96, 0.91);
+    vec3 foamWhite = vec3(0.86, 1.0, 0.98);
+
+    vec3 col = mix(deepAqua, brightMint, 0.35 + (1.0 - vUv.y) * 0.4);
+    float foam = clamp(foamBands * 0.55 + crestFoam + baseSplash, 0.0, 0.95);
+    col = mix(col, foamWhite, foam);
+
+    float alpha = edgeFade * (0.68 + foam * 0.28);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const POOL_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vLocalPos;
+  varying float vRadial;
+
+  void main() {
+    vLocalPos = position.xz;
+    // Normalized radial distance accounting for organic sculpted shoreline (guard origin for GLSL atan)
+    float dist = length(position.xz);
+    float ang = dist > 0.0001 ? atan(position.z, position.x) : 0.0;
+    float organicScale = 1.0 + 0.14 * sin(ang * 3.0 + 0.6) + 0.08 * cos(ang * 5.0 - 0.4);
+    vRadial = dist / (3.85 * organicScale);
+
+    vec3 pos = position;
+    float ripple = sin(length(position.xz - vec2(2.05, 0.45)) * 4.5 - uTime * 3.8) * 0.022;
+    pos.y += ripple * (1.0 - smoothstep(0.65, 1.0, vRadial));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+const POOL_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vLocalPos;
+  varying float vRadial;
+
+  void main() {
+    vec3 deepPool = vec3(0.08, 0.42, 0.49);
+    vec3 midGlow = vec3(0.18, 0.78, 0.76);
+    vec3 shallowMint = vec3(0.45, 0.95, 0.89);
+    vec3 foamColor = vec3(0.84, 1.0, 0.97);
+
+    // Depth gradient: richer deep emerald-teal in center, glowing mint toward rocky rim
+    vec3 col = mix(deepPool, midGlow, smoothstep(0.15, 0.72, vRadial));
+    col = mix(col, shallowMint, smoothstep(0.68, 0.94, vRadial) * 0.55);
+
+    // Concentric animated ripples radiating from the waterfall impact zone
+    float distSplash = length(vLocalPos - vec2(2.05, 0.45));
+    float ringWave = sin(distSplash * 5.2 - uTime * 4.1) * 0.5 + 0.5;
+    float rings = smoothstep(0.74, 0.96, ringWave) * exp(-distSplash * 0.28) * 0.62;
+
+    // Swirling bioluminescent caustics dancing beneath the grotto water
+    float caustA = sin(vLocalPos.x * 2.4 + uTime * 1.15 + sin(vLocalPos.y * 2.1 - uTime * 0.9)) * 0.5 + 0.5;
+    float caustB = cos(vLocalPos.y * 2.8 - uTime * 1.35 + cos(vLocalPos.x * 2.2 + uTime * 0.8)) * 0.5 + 0.5;
+    float caustics = smoothstep(0.72, 0.96, caustA * caustB) * (1.0 - vRadial * 0.35) * 0.48;
+
+    // Frothy splash foam right beneath the waterfall & delicate shore foam ring
+    float splashFroth = exp(-distSplash * 1.35) * (0.58 + 0.25 * sin(uTime * 6.0 + distSplash * 8.0));
+    float shoreFoam = smoothstep(0.8, 0.95, vRadial + sin(vLocalPos.x * 2.8 + uTime * 1.5) * 0.04) * 0.42;
+
+    float totalFoam = clamp(rings + caustics + splashFroth + shoreFoam, 0.0, 0.92);
+    col = mix(col, foamColor, totalFoam);
+
+    // Soft translucent shoreline feather so the pool merges naturally under the mossy rim rocks
+    float alpha = (0.86 - vRadial * 0.1) * (1.0 - smoothstep(0.88, 1.02, vRadial));
+    if (alpha <= 0.01) discard;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 /**
- * Cascading stylized glowing waterfall & mist pool for Mosslight Cave.
+ * Animated organic bioluminescent spring pool inside Mosslight Cave with concentric
+ * waterfall splash ripples, luminous caustics, and soft feathered shoreline blending.
+ */
+export function MosslightSpringPool({ position }: { position: [number, number, number] }) {
+  const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+
+  const geometry = useMemo(() => {
+    const rings = 14;
+    const segments = 36;
+    const baseRadius = 3.85;
+    const geo = new THREE.CircleGeometry(baseRadius, segments);
+    geo.rotateX(-Math.PI / 2);
+
+    // Build a subdivided organic radial disc so vertex ripples & shoreline silhouette look sculpted
+    const positions: number[] = [];
+    const indices: number[] = [];
+    positions.push(0, 0, 0);
+
+    for (let r = 1; r <= rings; r++) {
+      const t = r / rings;
+      for (let s = 0; s < segments; s++) {
+        const ang = (s / segments) * Math.PI * 2;
+        const organic = 1 + 0.14 * Math.sin(ang * 3 + 0.6) + 0.08 * Math.cos(ang * 5 - 0.4);
+        const rad = baseRadius * t * organic;
+        positions.push(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+      }
+    }
+
+    for (let s = 0; s < segments; s++) {
+      const next = (s + 1) % segments;
+      indices.push(0, 1 + next, 1 + s);
+    }
+    for (let r = 1; r < rings; r++) {
+      const rowA = 1 + (r - 1) * segments;
+      const rowB = 1 + r * segments;
+      for (let s = 0; s < segments; s++) {
+        const next = (s + 1) % segments;
+        indices.push(rowA + s, rowA + next, rowB + s);
+        indices.push(rowA + next, rowB + next, rowB + s);
+      }
+    }
+
+    geo.dispose();
+    const custom = new THREE.BufferGeometry();
+    custom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    custom.setIndex(indices);
+    custom.computeVertexNormals();
+    return custom;
+  }, []);
+
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
+  useFrame((state) => {
+    if (reducedMotion || !matRef.current) return;
+    const uTime = matRef.current.uniforms.uTime;
+    if (uTime) {
+      uTime.value = state.clock.elapsedTime;
+    }
+  });
+
+  return (
+    <mesh position={position} geometry={geometry} receiveShadow>
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={POOL_VERTEX_SHADER}
+        fragmentShader={POOL_FRAGMENT_SHADER}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+/**
+ * Cascading stylized glowing waterfall & animated splash mist for Mosslight Cave.
  */
 export function MosslightWaterfall({ position }: { position: [number, number, number] }) {
-  const fallRef = useRef<THREE.Mesh>(null);
-  const mistRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const mistARef = useRef<THREE.Mesh>(null);
+  const mistBRef = useRef<THREE.Mesh>(null);
   const reducedMotion = useGameUIStore((state) => state.reducedMotion);
+
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
 
   useFrame((state) => {
     if (reducedMotion) return;
     const t = state.clock.elapsedTime;
-    if (fallRef.current) {
-      fallRef.current.scale.x = 1 + Math.sin(t * 5.2) * 0.06;
+    if (matRef.current?.uniforms.uTime) {
+      matRef.current.uniforms.uTime.value = t;
     }
-    if (mistRef.current) {
-      const s = 1 + Math.sin(t * 2.4) * 0.12;
-      mistRef.current.scale.set(s, 0.55, s);
+    if (mistARef.current) {
+      const s = 1 + Math.sin(t * 2.6) * 0.14;
+      mistARef.current.scale.set(s, 0.45 + Math.cos(t * 2.2) * 0.08, s);
+      mistARef.current.rotation.y = t * 0.4;
+    }
+    if (mistBRef.current) {
+      const s = 0.85 + Math.cos(t * 3.1 + 1.1) * 0.16;
+      mistBRef.current.scale.set(s, 0.38, s);
+      mistBRef.current.position.y = 0.42 + ((t * 0.45) % 0.55);
     }
   });
 
   return (
     <group position={position}>
-      {/* Cascading translucent teal water curtain */}
-      <mesh ref={fallRef} position={[0, 2.35, 0]} rotation={[0, -Math.PI / 2, 0.14]}>
-        <planeGeometry args={[1.65, 4.9, 3, 6]} />
-        <meshStandardMaterial
-          color="#67f2e5"
-          emissive="#33c7bf"
-          emissiveIntensity={0.85}
+      {/* Primary cascading GLSL animated water curtain pouring from the mossy crag spillway */}
+      <mesh position={[0, 1.95, 0]} rotation={[0, -Math.PI / 2 - 0.18, 0.12]}>
+        <planeGeometry args={[1.55, 4.1, 8, 16]} />
+        <shaderMaterial
+          ref={matRef}
+          vertexShader={WATERFALL_VERTEX_SHADER}
+          fragmentShader={WATERFALL_FRAGMENT_SHADER}
+          uniforms={uniforms}
           transparent
-          opacity={0.72}
           side={THREE.DoubleSide}
-          roughness={0.2}
-          flatShading
+          depthWrite={false}
         />
       </mesh>
-      {/* Rising luminous splash mist ring */}
-      <mesh ref={mistRef} position={[-0.35, 0.25, 0]}>
-        <dodecahedronGeometry args={[1.05, 0]} />
-        <meshBasicMaterial color="#b4fff5" transparent opacity={0.26} depthWrite={false} />
+      {/* Animated frothy splash mist at the base */}
+      <mesh ref={mistARef} position={[-0.45, 0.18, 0.1]}>
+        <dodecahedronGeometry args={[1.08, 0]} />
+        <meshBasicMaterial color="#c4fff7" transparent opacity={0.3} depthWrite={false} />
+      </mesh>
+      <mesh ref={mistBRef} position={[-0.35, 0.5, -0.15]}>
+        <dodecahedronGeometry args={[0.68, 0]} />
+        <meshBasicMaterial color="#9efcf0" transparent opacity={0.22} depthWrite={false} />
       </mesh>
     </group>
   );

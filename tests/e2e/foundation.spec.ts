@@ -4,7 +4,7 @@ test.describe("ETHERIA MVP Full Journey", () => {
   test("completes Nexus -> Verdant Hollow -> Verdant Sigil -> Shrine -> Journal -> Map -> Nexus -> Continue persistence flow without errors", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(300_000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 

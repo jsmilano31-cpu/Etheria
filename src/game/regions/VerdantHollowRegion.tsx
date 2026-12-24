@@ -23,7 +23,11 @@ import {
 import { OldrootArchBridge } from "@/game/environment/OldrootArchBridge";
 import { PortalVortex } from "@/game/environment/PortalVortex";
 import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyAtmosphere";
-import { MosslightWaterfall, StylizedVerdantStream } from "@/game/environment/StylizedWater";
+import {
+  MosslightSpringPool,
+  MosslightWaterfall,
+  StylizedVerdantStream,
+} from "@/game/environment/StylizedWater";
 import {
   getTerrainHeight,
   getVerdantBridgeCoords,
@@ -554,65 +558,252 @@ function AbandonedHamletCluster() {
   );
 }
 
+const CAVE_ARCH_OVERRIDES = {
+  mat17: { color: "#769c96", emissive: "#245956", emissiveIntensity: 0.44, roughness: 0.86 },
+  mat11: { color: "#8efff4", emissive: "#38e8d8", emissiveIntensity: 1.85, roughness: 0.16 },
+};
+
+const CAVE_CRAG_OVERRIDES = {
+  Stone: { color: "#749891", emissive: "#22524f", emissiveIntensity: 0.4, roughness: 0.88 },
+};
+
+const CAVE_BOULDER_OVERRIDES = {
+  Atlas: {
+    clearMap: true,
+    color: "#769991",
+    emissive: "#1f4b48",
+    emissiveIntensity: 0.34,
+    roughness: 0.9,
+  },
+};
+
+const CAVE_MONOLITH_OVERRIDES = {
+  Atlas_Diffuse: {
+    clearMap: true,
+    color: "#769a93",
+    emissive: "#1e4b49",
+    emissiveIntensity: 0.32,
+    roughness: 0.86,
+  },
+  Atlas_Unlit: {
+    clearMap: true,
+    color: "#c0fff9",
+    emissive: "#4cf2e0",
+    emissiveIntensity: 2.35,
+    roughness: 0.14,
+  },
+};
+
+const CAVE_CRYSTAL_CYAN_OVERRIDES = {
+  "Material.004": {
+    clearMap: true,
+    color: "#7bf8ec",
+    emissive: "#30e6d2",
+    emissiveIntensity: 1.5,
+    roughness: 0.18,
+  },
+};
+
+const CAVE_CRYSTAL_MINT_OVERRIDES = {
+  "Material.004": {
+    clearMap: true,
+    color: "#8ff7d4",
+    emissive: "#38d9aa",
+    emissiveIntensity: 1.35,
+    roughness: 0.2,
+  },
+};
+
+/**
+ * Rebuilt organic bioluminescent Mosslight Cave Grotto combining curated Poly Pizza / Quaternius
+ * / iPoly3D crystal-studded cave arches, faceted rock crags, carved spiral rune monolith,
+ * multi-shard glowing crystals, animated waterfall, and rippling spring pool.
+ */
 function MosslightCaveGrotto() {
   const castShadows = useGameUIStore((state) => state.qualityPreset !== "low");
   const y = getTerrainHeight("region.verdant_hollow", 30, 4);
 
   return (
     <group position={[30, y, 4]}>
-      {/* Dramatic rocky crag overhang framing the eastern grotto */}
+      {/* Solid Rapier cavern boundary colliders (back wall, north flank, south waterfall flank) */}
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[2.5, 4, 5.5]} position={[5.5, 4, 0]} />
-        <CuboidCollider args={[4.5, 3.5, 2]} position={[1, 3.5, -6.5]} />
+        <CuboidCollider args={[1.9, 3.8, 5.4]} position={[5.6, 3.8, 0.2]} />
+        <CuboidCollider args={[4.4, 3.0, 1.5]} position={[1.3, 3.0, -5.0]} />
+        <CuboidCollider args={[4.0, 3.0, 1.6]} position={[2.2, 3.0, 5.0]} />
+        <CylinderCollider args={[1.5, 0.72]} position={[1.5, 1.5, -0.8]} />
+        <BallCollider args={[0.95]} position={[-3.3, 0.8, -3.7]} />
+        <BallCollider args={[1.05]} position={[-2.9, 0.8, 4.4]} />
       </RigidBody>
+
+      {/* Primary outer vaulted crystal-studded cave archway opening westward toward the trail */}
       <SafeGLTFModel
-        url={MODEL_PATHS.nature.cliffCave}
-        position={[4.2, -0.3, -1.2]}
-        rotation={[0, -Math.PI / 2, 0]}
-        scale={[7.8, 7.8, 6.8]}
-        tint="#5f7a78"
+        url={MODEL_PATHS.cave.crystalCaveArch}
+        position={[-0.2, 2.35, 0.1]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={[4.5, 4.9, 3.8]}
+        materialOverrides={CAVE_ARCH_OVERRIDES}
         castShadow={castShadows}
-      />
-      <SafeGLTFModel
-        url={MODEL_PATHS.nature.cliffLarge}
-        position={[2.0, -0.4, -5.8]}
-        rotation={[0, -0.4, 0]}
-        scale={[6.0, 6.4, 6.0]}
-        tint="#597373"
-        castShadow={castShadows}
-      />
-      <SafeGLTFModel
-        url={MODEL_PATHS.nature.cliffWaterfall}
-        position={[4.1, -0.3, 1.3]}
-        rotation={[0, -Math.PI / 2, 0]}
-        scale={[6.2, 6.2, 5.2]}
-        tint="#557577"
-        castShadow={castShadows}
-      />
-      <SafeGLTFModel
-        url={MODEL_PATHS.nature.rockTallB}
-        position={[3.6, -0.2, 5.4]}
-        rotation={[0, 0.7, 0]}
-        scale={5.4}
-        tint="#587070"
-        collider={{ shape: "cylinder", radius: 0.3, halfHeight: 0.52 }}
-        castShadow={castShadows}
-      />
-      <SafeGLTFModel
-        url={MODEL_PATHS.nature.rockLargeC}
-        position={[-1.5, -0.1, -6.4]}
-        rotation={[0, 1.1, 0]}
-        scale={4.8}
-        tint="#627d79"
-        collider={{ shape: "ball", radius: 0.34 }}
-        castShadow={castShadows}
+        receiveShadow
       />
 
-      {/* Draped Quaternius Weeping Willow framing the luminous grotto entrance */}
+      {/* Secondary deeper inner vaulted arch rib creating genuine cave depth & overhead crystals */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.crystalCaveArch}
+        position={[2.7, 2.5, -0.15]}
+        rotation={[0, Math.PI / 2 + 0.14, 0]}
+        scale={[4.2, 5.15, 3.65]}
+        materialOverrides={CAVE_ARCH_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+
+      {/* Organic sculpted Quaternius faceted rock crags enclosing the rear east & side cavern walls */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockCragCluster}
+        position={[5.2, -0.25, -0.4]}
+        rotation={[0, 1.85, 0]}
+        scale={[8.6, 9.8, 9.2]}
+        materialOverrides={CAVE_CRAG_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockCragCluster}
+        position={[3.9, -0.25, -4.3]}
+        rotation={[0, 0.7, 0]}
+        scale={[7.8, 8.4, 7.6]}
+        materialOverrides={CAVE_CRAG_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockCragCluster}
+        position={[3.8, -0.25, 4.2]}
+        rotation={[0, -1.05, 0]}
+        scale={[7.8, 8.4, 7.6]}
+        materialOverrides={CAVE_CRAG_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+
+      {/* Sculpted low-poly mossy hillside ridge tucked seamlessly into the rear cavern crags */}
+      <group position={[3.75, 3.95, -0.15]}>
+        <mesh scale={[3.4, 1.45, 4.0]} castShadow={castShadows} receiveShadow>
+          <dodecahedronGeometry args={[1.0, 1]} />
+          <meshStandardMaterial
+            color="#557d6e"
+            emissive="#1a423d"
+            emissiveIntensity={0.28}
+            roughness={0.92}
+            flatShading
+          />
+        </mesh>
+        <mesh position={[-1.1, -0.55, -1.65]} scale={[2.1, 1.15, 2.2]} castShadow={castShadows}>
+          <dodecahedronGeometry args={[1.0, 0]} />
+          <meshStandardMaterial
+            color="#628880"
+            emissive="#1e4a47"
+            emissiveIntensity={0.32}
+            roughness={0.9}
+            flatShading
+          />
+        </mesh>
+        <mesh position={[-1.0, -0.5, 1.75]} scale={[2.0, 1.1, 2.2]} castShadow={castShadows}>
+          <dodecahedronGeometry args={[1.0, 0]} />
+          <meshStandardMaterial
+            color="#5f867f"
+            emissive="#1e4a47"
+            emissiveIntensity={0.32}
+            roughness={0.9}
+            flatShading
+          />
+        </mesh>
+        {/* Lush hillside pine & moss bushes growing naturally atop the rear cavern ridge */}
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.treePineTallA}
+          position={[0.6, 1.05, -0.7]}
+          rotation={[0, 0.6, 0]}
+          scale={2.45}
+          foliageTint="#2e7d5a"
+          barkTint="#523f2f"
+          castShadow={castShadows}
+        />
+        <SafeGLTFModel
+          url={MODEL_PATHS.nature.bushDetailed}
+          position={[-0.9, 0.95, 1.1]}
+          scale={2.2}
+          foliageTint="#3e9468"
+          castShadow={false}
+        />
+      </group>
+
+      {/* Hanging sculpted stalactites & emerald cave vines descending from the arch mouth */}
+      {[
+        [-0.85, 4.15, -1.35, 0.25, 1.25],
+        [-0.45, 4.38, 0.75, 0.26, 1.35],
+        [1.35, 4.42, -1.0, 0.25, 1.3],
+        [1.45, 4.28, 1.15, 0.23, 1.15],
+      ].map(([sx, sy, sz, rad, len], idx) => (
+        <mesh
+          key={`cave-stalactite-${idx}`}
+          position={[sx!, sy!, sz!]}
+          rotation={[Math.PI, idx * 0.7, 0]}
+          castShadow={false}
+        >
+          <coneGeometry args={[rad!, len!, 5]} />
+          <meshStandardMaterial
+            color={idx % 2 === 0 ? "#749992" : "#688d88"}
+            emissive="#245956"
+            emissiveIntensity={0.42}
+            roughness={0.85}
+            flatShading
+          />
+        </mesh>
+      ))}
+
+      {/* Broad Quaternius boulders forming the waterfall spillway ledge & organic spring-pool rim */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockBoulderMoss}
+        position={[3.6, 3.1, 1.65]}
+        rotation={[0.08, -0.5, 0.12]}
+        scale={[0.42, 0.38, 0.4]}
+        materialOverrides={CAVE_BOULDER_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockBoulderMoss}
+        position={[-3.3, -0.15, -3.7]}
+        rotation={[0, 0.7, 0]}
+        scale={[0.38, 0.42, 0.36]}
+        materialOverrides={CAVE_BOULDER_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockBoulderMoss}
+        position={[-2.9, -0.15, 4.4]}
+        rotation={[0, -1.2, 0]}
+        scale={[0.42, 0.46, 0.38]}
+        materialOverrides={CAVE_BOULDER_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.rockBoulderMoss}
+        position={[-0.6, -0.22, 4.35]}
+        rotation={[0, 0.4, 0]}
+        scale={[0.28, 0.25, 0.28]}
+        materialOverrides={CAVE_BOULDER_OVERRIDES}
+        castShadow={false}
+        receiveShadow
+      />
+
+      {/* Draped Quaternius Weeping Willow framing the southern grotto approach */}
       <SafeGLTFModel
         url={MODEL_PATHS.nature.willowTree}
-        position={[-4.4, -0.1, 5.8]}
-        rotation={[0, 2.2, 0]}
+        position={[-5.4, -0.12, 6.2]}
+        rotation={[0, 2.1, 0]}
         scale={2.45}
         foliageTint="#39997b"
         barkTint="#5e4736"
@@ -620,105 +811,150 @@ function MosslightCaveGrotto() {
         castShadow={castShadows}
       />
 
-      {/* Cascading spring waterfall feeding the glowing grotto pool */}
-      <MosslightWaterfall position={[3.4, 0.1, 1.1]} />
+      {/* Cascading animated GLSL waterfall pouring from the crag spillway into the spring pool */}
+      <MosslightWaterfall position={[3.15, 0.05, 1.5]} />
 
-      {/* Shallow bioluminescent spring pool */}
-      <mesh position={[0.4, 0.08, 0.8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[3.7, 18]} />
-        <meshStandardMaterial
-          color="#3cd8c9"
-          emissive="#2ab5ad"
-          emissiveIntensity={0.75}
-          transparent
-          opacity={0.8}
-          roughness={0.16}
-        />
-      </mesh>
+      {/* Organic animated bioluminescent spring pool with concentric splash ripples & caustics */}
+      <MosslightSpringPool position={[0.45, 0.08, 1.05]} />
 
-      {/* Luminous teal crystal clusters growing along the grotto walls (solid) */}
-      <RigidBody type="fixed" colliders={false}>
-        <BallCollider args={[0.52]} position={[-2.8, 0.6, -3.4]} />
-        <BallCollider args={[0.52]} position={[2.8, 0.7, 3.6]} />
-        <BallCollider args={[0.52]} position={[2.9, 0.9, -2.5]} />
-      </RigidBody>
+      {/* Mossy dry stepping flagstones guiding the traveler from the trail into the sanctuary */}
       {[
-        [-2.8, 0.6, -3.4, 0.25, 0.35],
-        [2.8, 0.7, 3.6, -0.2, 0.4],
-        [2.9, 0.9, -2.5, 0.3, -0.25],
-      ].map(([cx, cy, cz, rx, rz], idx) => (
+        [-3.2, 0.05, -0.45, 1.15, 0.85, 0.2],
+        [-1.8, 0.07, -0.55, 1.05, 0.82, -0.15],
+        [-0.35, 0.09, -0.65, 1.1, 0.88, 0.12],
+      ].map(([fx, fy, fz, fw, fd, rotY], idx) => (
         <mesh
-          key={`cave-crystal-${idx}`}
-          position={[cx!, cy!, cz!]}
-          rotation={[rx!, 0.4 * idx, rz!]}
-          castShadow={castShadows}
+          key={`cave-step-${idx}`}
+          position={[fx!, fy!, fz!]}
+          rotation={[0, rotY!, 0]}
+          castShadow={false}
+          receiveShadow
         >
-          <octahedronGeometry args={[0.46, 0]} />
-          <meshStandardMaterial
-            color="#7df5e6"
-            emissive="#42e8d8"
-            emissiveIntensity={1.65}
-            roughness={0.18}
-            flatShading
-          />
+          <cylinderGeometry args={[fw! * 0.56, fd! * 0.62, 0.14, 7]} />
+          <meshStandardMaterial color="#67867c" roughness={0.9} flatShading />
         </mesh>
       ))}
 
-      {/* Bioluminescent mushroom clusters */}
+      {/* Curated CC0 iPoly3D faceted multi-shard bioluminescent crystal clusters */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.crystalClusterA}
+        position={[-2.15, 0.02, -3.0]}
+        rotation={[0.08, 0.6, 0.12]}
+        scale={0.23}
+        materialOverrides={CAVE_CRYSTAL_CYAN_OVERRIDES}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.crystalClusterB}
+        position={[-1.85, 0.02, 3.6]}
+        rotation={[-0.08, 1.4, -0.1]}
+        scale={0.24}
+        materialOverrides={CAVE_CRYSTAL_MINT_OVERRIDES}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.crystalClusterA}
+        position={[3.15, 0.1, -2.55]}
+        rotation={[0.14, -0.8, -0.12]}
+        scale={0.26}
+        materialOverrides={CAVE_CRYSTAL_CYAN_OVERRIDES}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.crystalClusterB}
+        position={[3.4, 0.12, 3.15]}
+        rotation={[-0.12, -1.9, 0.1]}
+        scale={0.24}
+        materialOverrides={CAVE_CRYSTAL_CYAN_OVERRIDES}
+        castShadow={false}
+      />
+
+      {/* Bioluminescent mushroom groves & lush mossy cave-mouth ferns */}
       <SafeGLTFModel
         url={MODEL_PATHS.nature.mushroomTanTall}
-        position={[-2.2, 0, -2.4]}
-        scale={4.4}
+        position={[-2.45, 0, -1.95]}
+        scale={4.2}
         tint="#6bf5e1"
         emissive="#3ee0cd"
         emissiveIntensity={1.1}
-        castShadow={castShadows}
+        castShadow={false}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.mushroomRedGroup}
-        position={[2.4, 0, 2.8]}
-        scale={4.2}
+        position={[2.1, 0, 3.1]}
+        scale={4.0}
         tint="#7df2c8"
         emissive="#42d9b8"
         emissiveIntensity={1.0}
-        castShadow={castShadows}
+        castShadow={false}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.mushroomTanGroup}
-        position={[-1.4, 0, 3.6]}
-        scale={3.8}
+        position={[-1.4, 0, 3.15]}
+        scale={3.6}
         tint="#f2d488"
         emissive="#e5b961"
         emissiveIntensity={0.85}
-        castShadow={castShadows}
+        castShadow={false}
       />
       <SafeGLTFModel
         url={MODEL_PATHS.nature.mushroomTanTall}
-        position={[2.6, 0, -3.0]}
-        scale={5.0}
+        position={[2.35, 0, -2.95]}
+        scale={4.6}
         tint="#5eead4"
         emissive="#2dd4bf"
         emissiveIntensity={1.15}
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.fernShort}
+        position={[-3.6, 0, -2.1]}
+        scale={2.8}
+        foliageTint="#3e9c74"
+        castShadow={false}
+      />
+      <SafeGLTFModel
+        url={MODEL_PATHS.nature.fernShort}
+        position={[-3.3, 0, 3.2]}
+        scale={2.6}
+        foliageTint="#3e9c74"
+        castShadow={false}
+      />
+
+      {/* Warm amber explorer's threshold lantern creating warm-gold vs cool-bioluminescent contrast */}
+      <SafeGLTFModel
+        url={MODEL_PATHS.hamlet.lantern}
+        position={[-4.05, 0, -2.15]}
+        scale={2.05}
+        emissive="#f6cf7c"
+        emissiveIntensity={1.15}
+        collider={{ shape: "cylinder", radius: 0.14, halfHeight: 0.5 }}
         castShadow={castShadows}
       />
 
-      {/* Carved Luminous Cave Mural obelisk (interactable & solid) */}
-      <SafeGLTFModel
-        url={MODEL_PATHS.ruins.pillarObelisk}
-        position={[1.5, 0, -0.8]}
-        rotation={[0, -0.8, 0]}
-        scale={3.4}
-        tint="#82d9ce"
-        emissive="#3ee0cd"
-        emissiveIntensity={0.7}
-        collider={{ shape: "cylinder", radius: 0.22, halfHeight: 0.6 }}
-        castShadow={castShadows}
+      {/* Centerpiece: Quaternius Carved Spiral-Rune Monolith (Luminous Cave Mural at [31.5, y, 3.2]) */}
+      <GlowingRuneFloor
+        position={[1.5, 0.1, -0.8]}
+        radius={1.95}
+        color="#56f5e3"
+        intensity={1.35}
       />
+      <SafeGLTFModel
+        url={MODEL_PATHS.cave.magicRuneStone}
+        position={[1.5, 1.32, -0.8]}
+        rotation={[0, -1.25, 0]}
+        scale={1.68}
+        materialOverrides={CAVE_MONOLITH_OVERRIDES}
+        castShadow={castShadows}
+        receiveShadow
+      />
+
+      {/* Single balanced cavern light illuminating both the vaulted arch rim and interior sanctuary */}
       <pointLight
-        position={[1.0, 2.6, 0]}
-        color="#4ef2e0"
-        intensity={8.2}
-        distance={20}
+        position={[1.05, 2.5, -0.35]}
+        color="#58f2e0"
+        intensity={8.6}
+        distance={24}
         decay={2}
       />
     </group>

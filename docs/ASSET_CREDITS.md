@@ -1,6 +1,6 @@
 # ETHERIA — External Asset Credits & Licensing
 
-All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (4.32 MB total across 101 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (4.52 MB total across 107 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
 
 No Blender installation is required to build, run, or extend this project.
 
@@ -107,6 +107,38 @@ No Blender installation is required to build, run, or extend this project.
   - `ancient-ruin-arch.glb` (45.0 KB)
 - **Where Used in ETHERIA:** Cracked carved stone gateways framing Arrival Glade's trailhead, Sunken Colossus Glade, and the Silent Ridge Belltower approach.
 - **Modifications:** Runtime Three.js mossy stone tint harmonization without modifying source binary geometry.
+
+### 10. Quaternius (via Poly Pizza) — Mosslight Cave Monolith & Faceted Rock Suite
+
+- **Asset Creator:** Quaternius (`quaternius.com`, hosted on Poly Pizza)
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/cave/`):**
+  - `magic-rune-stone.glb` (64.2 KB) — Source: https://poly.pizza/m/K6ROPQj7PX — Download: https://static.poly.pizza/ce95ba17-85b8-4492-9ff4-37b3a7039aca.glb — Carved spiral-rune standing monolith inside **Mosslight Cave** (`Luminous Cave Mural`).
+  - `rock-crag-cluster.glb` (29.9 KB) — Source: https://poly.pizza/m/RtLRqYjfMs — Download: https://static.poly.pizza/87d3dfd2-de47-4b03-b9f1-4c84c2a605b0.glb — Sculpted faceted cavern wall crags & cliff buttresses framing Mosslight Cave.
+  - `rock-boulder-moss.glb` (18.2 KB) — Source: https://poly.pizza/m/54jZKTAt5p — Download: https://static.poly.pizza/c14651f6-9ef8-41e8-8aca-cafed61d9ca2.glb — Broad stepped boulders forming the Mosslight Cave spring-pool rim and waterfall spillway ledge.
+- **Modifications:** Runtime Three.js cool moss-slate material harmonization and bioluminescent spiral-rune emissive glow without modifying source binary geometry.
+
+### 11. iPoly3D (via Poly Pizza) — Stylized Low-Poly Crystal Clusters
+
+- **Asset Creator:** iPoly3D (hosted on Poly Pizza)
+- **License:** CC0 1.0 Universal (Public Domain)
+- **Integrated Files (`public/assets/models/cave/`):**
+  - `crystal-cluster-a.glb` (34.8 KB) — Source: https://poly.pizza/m/WzWPKHFMkL — Download: https://static.poly.pizza/75211364-db9b-4004-8e35-18031f096da1.glb
+  - `crystal-cluster-b.glb` (26.8 KB) — Source: https://poly.pizza/m/3saqXqoOti — Download: https://static.poly.pizza/910b0ea8-653f-46d0-8570-a75fb42633d2.glb
+- **Where Used in ETHERIA:** Bioluminescent aqua-teal crystal formations lining the entrance pillars, waterfall pool, and inner sanctuary of **Mosslight Cave**.
+- **Modifications:** Runtime Three.js emissive turquoise/mint crystal material tuning without modifying source binary geometry.
+
+### 12. QuestionMark (via Poly Pizza) — Stalactites & Gems Cave Arch
+
+- **Asset Creator:** QuestionMark (hosted on Poly Pizza)
+- **Original Source Page:** https://poly.pizza/m/8M4vy4qjdtK
+- **Download URL:** https://static.poly.pizza/ea666ab5-c049-4213-8b34-d157741c235f.glb
+- **License:** Creative Commons Attribution 3.0 (CC-BY 3.0 — https://creativecommons.org/licenses/by/3.0/)
+- **Attribution Requirement:** Credit QuestionMark via Poly Pizza (fulfilled in this file and on `/credits`).
+- **Integrated File (`public/assets/models/cave/`):**
+  - `crystal-cave-arch.glb` (31.5 KB)
+- **Where Used in ETHERIA:** Vaulted outer and inner crystal-studded cavern arches of **Mosslight Cave** (`VerdantHollowRegion.tsx`).
+- **Modifications:** Runtime Three.js moss-slate stone brightening and turquoise gem emissive illumination without modifying source binary geometry.
 
 ---
 

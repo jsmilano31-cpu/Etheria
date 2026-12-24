@@ -6,6 +6,14 @@ import * as THREE from "three";
 import { SolidCollider, type SolidColliderSpec } from "@/game/physics/SolidCollider";
 import { disposeObject3D } from "@/game/runtime/disposeResources";
 
+export interface MaterialOverride {
+  color?: string;
+  emissive?: string;
+  emissiveIntensity?: number;
+  roughness?: number;
+  clearMap?: boolean;
+}
+
 export interface SafeGLTFModelProps {
   url: string;
   position?: [number, number, number];
@@ -16,6 +24,8 @@ export interface SafeGLTFModelProps {
   foliageTint?: string;
   /** Optional material-aware bark tint applied only to wood/bark materials. */
   barkTint?: string;
+  /** Optional per-material-name overrides (or "*" wildcard) for exact palette & glow tuning. */
+  materialOverrides?: Record<string, MaterialOverride>;
   emissive?: string;
   emissiveIntensity?: number;
   roughness?: number;
@@ -73,6 +83,7 @@ function GLTFInner({
   tint,
   foliageTint,
   barkTint,
+  materialOverrides,
   emissive,
   emissiveIntensity = 0,
   roughness,
@@ -97,22 +108,53 @@ function GLTFInner({
       child.receiveShadow = receiveShadow;
 
       const applyMat = (orig: THREE.Material): THREE.Material => {
+        const matName = orig.name || child.name || "";
+        const override = materialOverrides?.[matName] ?? materialOverrides?.["*"];
+
+        // Support replacing unlit/basic GLTF materials cleanly when an emissive/color override is supplied
+        if (override && !(orig instanceof THREE.MeshStandardMaterial)) {
+          return new THREE.MeshStandardMaterial({
+            color: override.color ? new THREE.Color(override.color) : new THREE.Color("#ffffff"),
+            emissive: override.emissive
+              ? new THREE.Color(override.emissive)
+              : new THREE.Color("#000000"),
+            emissiveIntensity: override.emissiveIntensity ?? 0,
+            roughness: override.roughness ?? roughness ?? 0.65,
+            flatShading: true,
+          });
+        }
+
         const mat = orig.clone();
         if (mat instanceof THREE.MeshStandardMaterial) {
-          const matName = orig.name || child.name || "";
-          if (foliageColor && SAFE_FOLIAGE_PATTERN.test(matName)) {
-            mat.color.copy(foliageColor);
-          } else if (barkColor && SAFE_BARK_PATTERN.test(matName)) {
-            mat.color.copy(barkColor);
-          } else if (tintColor) {
-            mat.color.multiply(tintColor);
-          }
-          if (emissiveColor) {
-            mat.emissive.copy(emissiveColor);
-            mat.emissiveIntensity = emissiveIntensity;
-          }
-          if (typeof roughness === "number") {
-            mat.roughness = roughness;
+          if (override) {
+            if (override.clearMap) {
+              mat.map = null;
+            }
+            if (override.color) {
+              mat.color.set(override.color);
+            }
+            if (override.emissive) {
+              mat.emissive.set(override.emissive);
+              mat.emissiveIntensity = override.emissiveIntensity ?? emissiveIntensity;
+            }
+            if (typeof override.roughness === "number") {
+              mat.roughness = override.roughness;
+            }
+          } else {
+            if (foliageColor && SAFE_FOLIAGE_PATTERN.test(matName)) {
+              mat.color.copy(foliageColor);
+            } else if (barkColor && SAFE_BARK_PATTERN.test(matName)) {
+              mat.color.copy(barkColor);
+            } else if (tintColor) {
+              mat.color.multiply(tintColor);
+            }
+            if (emissiveColor) {
+              mat.emissive.copy(emissiveColor);
+              mat.emissiveIntensity = emissiveIntensity;
+            }
+            if (typeof roughness === "number") {
+              mat.roughness = roughness;
+            }
           }
           mat.flatShading = true;
           mat.needsUpdate = true;
@@ -133,6 +175,7 @@ function GLTFInner({
     tint,
     foliageTint,
     barkTint,
+    materialOverrides,
     emissive,
     emissiveIntensity,
     roughness,
@@ -157,6 +200,7 @@ export function SafeGLTFModel({
   tint,
   foliageTint,
   barkTint,
+  materialOverrides,
   emissive,
   emissiveIntensity,
   roughness,
@@ -180,6 +224,7 @@ export function SafeGLTFModel({
               tint={tint}
               foliageTint={foliageTint}
               barkTint={barkTint}
+              materialOverrides={materialOverrides}
               emissive={emissive}
               emissiveIntensity={emissiveIntensity}
               roughness={roughness}
