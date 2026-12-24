@@ -113,6 +113,7 @@ export interface GameUIState {
   setQualityPreset: (preset: QualityPreset) => void;
   setReducedMotion: (reducedMotion: boolean) => void;
   updateSettings: (partial: Partial<PlayerSettings>) => void;
+  resetSettingsToDefault: () => void;
   hydrateSettingsFromStorage: () => void;
   resetShellState: () => void;
 }
@@ -315,6 +316,17 @@ export const useGameUIStore = create<GameUIState>((set) => ({
   updateSettings: (partial) =>
     set((state) => {
       const nextSettings: PlayerSettings = { ...state.settings, ...partial };
+      persistSettings(nextSettings);
+      return {
+        settings: nextSettings,
+        qualityPreset: nextSettings.qualityPreset,
+        reducedMotion: nextSettings.reducedMotion,
+      };
+    }),
+
+  resetSettingsToDefault: () =>
+    set(() => {
+      const nextSettings: PlayerSettings = { ...DEFAULT_PLAYER_SETTINGS };
       persistSettings(nextSettings);
       return {
         settings: nextSettings,

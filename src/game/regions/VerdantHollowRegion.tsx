@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { MODEL_PATHS } from "@/game/assets/assetCatalog";
 import { InstancedGLTF, type InstanceTransform } from "@/game/assets/InstancedGLTF";
 import { SafeGLTFModel } from "@/game/assets/SafeGLTFModel";
+import { QUALITY_PRESET_CONFIGS } from "@/game/config/qualityPresets";
 import { ROOT_GUARDIAN_PATROL_WAYPOINTS } from "@/game/creatures/CreatureAI";
 import { CreatureSystem } from "@/game/creatures/CreatureSystem";
 import { AncientForestTree } from "@/game/environment/AncientForestTree";
@@ -1199,7 +1200,8 @@ function SilentRidgeBelltower() {
 
 export function VerdantHollowRegion() {
   const qualityPreset = useGameUIStore((state) => state.qualityPreset);
-  const castShadows = qualityPreset !== "low";
+  const presetSpec = QUALITY_PRESET_CONFIGS[qualityPreset];
+  const castShadows = presetSpec.shadowsEnabled;
   const lightingMood = useGameUIStore((state) => state.settings.lightingMood);
   const hasVerdantSigil = usePlayerStore((state) =>
     Boolean(state.artifacts["artifact.verdant_sigil"]),
@@ -1213,8 +1215,7 @@ export function VerdantHollowRegion() {
   const litBraziers = useMemo(() => new Set(litBraziersList ?? []), [litBraziersList]);
   const mood = VERDANT_LIGHTING_MOODS[lightingMood];
 
-  const densityMultiplier =
-    qualityPreset === "low" ? 0.45 : qualityPreset === "medium" ? 0.82 : 1.0;
+  const densityMultiplier = presetSpec.foliageDensityMultiplier;
 
   // Deterministic multi-species instanced woodland canopy, rocks, ferns, flowers, logs & branch pavers
   const foliage = useMemo(() => {

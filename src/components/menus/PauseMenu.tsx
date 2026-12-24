@@ -37,25 +37,27 @@ export function PauseMenu({ onRequestRegionChange }: PauseMenuProps) {
         role="dialog"
         aria-modal="true"
         aria-label="In-Game Settings"
-        className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/88 p-4"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-[#040807]/88 p-4 backdrop-blur-xs"
       >
-        <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto border border-[#d6b779]/30 bg-[#0b1613]/95 p-7 sm:p-9">
-          <div className="mb-6 flex items-center justify-between border-b border-[#eef2ea]/10 pb-4">
+        <div className="etheria-console-stage relative max-h-[88vh] w-full max-w-5xl overflow-y-auto border border-[#d6b779]/35 p-6 sm:p-8">
+          <div className="mb-6 flex items-center justify-between border-b border-[#d6b779]/20 pb-4">
             <div>
-              <p className="text-[10px] tracking-[0.34em] text-[#d6b779] uppercase">Preferences</p>
-              <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[0.2em] text-[#eef2ea] uppercase">
+              <p className="font-[family-name:var(--font-display)] text-[10px] tracking-[0.34em] text-[#d6b779] uppercase">
+                Observatory Calibration Console
+              </p>
+              <h2 className="mt-1 font-[family-name:var(--font-display)] text-xl tracking-[0.22em] text-[#eef2ea] uppercase">
                 Settings
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setActiveModal("pause")}
-              className="cursor-pointer border border-[#eef2ea]/20 px-4 py-1.5 text-xs tracking-[0.2em] text-[#b4c4bc] uppercase hover:border-[#d6b779] hover:text-[#eef2ea]"
+              className="cursor-pointer border border-[#d6b779]/35 bg-[#081210] px-4 py-1.5 font-[family-name:var(--font-display)] text-xs tracking-[0.2em] text-[#e5cfa0] uppercase transition hover:border-[#d6b779] hover:text-[#eef2ea]"
             >
               Back
             </button>
           </div>
-          <SettingsPanel />
+          <SettingsPanel variant="modal" />
         </div>
       </div>
     );

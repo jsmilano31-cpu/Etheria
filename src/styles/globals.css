@@ -135,6 +135,65 @@ body {
     radial-gradient(ellipse at 70% 25%, #f7eed9 0%, #efe1c2 58%, #e2cea5 100%);
 }
 
+/* Observatory Calibration Console surfaces & bespoke brass-track range sliders */
+.etheria-console-card {
+  background:
+    radial-gradient(ellipse 90% 60% at 10% 0%, rgba(75, 148, 122, 0.11), transparent 65%),
+    linear-gradient(180deg, rgba(12, 24, 20, 0.88) 0%, rgba(7, 15, 13, 0.94) 100%);
+}
+
+.etheria-console-stage {
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(214, 183, 121, 0.09), transparent 60%),
+    linear-gradient(180deg, rgba(11, 22, 19, 0.94) 0%, rgba(6, 12, 10, 0.98) 100%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.etheria-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  width: 100%;
+  border-radius: 1px;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid rgba(214, 183, 121, 0.22);
+}
+
+.etheria-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(98, 242, 195, 0.45);
+}
+
+.etheria-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f5dfab 0%, #d6b779 60%, #997b42 100%);
+  border: 1.5px solid #081210;
+  box-shadow: 0 0 10px rgba(214, 183, 121, 0.55);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.etheria-slider:hover::-webkit-slider-thumb {
+  transform: rotate(45deg) scale(1.12);
+  box-shadow: 0 0 14px rgba(214, 183, 121, 0.8);
+}
+
+.etheria-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f5dfab 0%, #d6b779 60%, #997b42 100%);
+  border: 1.5px solid #081210;
+  box-shadow: 0 0 10px rgba(214, 183, 121, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .etheria-mist-layer,
   .etheria-loading-bar,

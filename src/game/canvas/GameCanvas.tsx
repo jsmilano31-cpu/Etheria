@@ -6,6 +6,7 @@ import { Suspense, useEffect } from "react";
 import * as THREE from "three";
 import { ThirdPersonCamera } from "@/game/camera/ThirdPersonCamera";
 import { PlayerController } from "@/game/character/PlayerController";
+import { QUALITY_PRESET_CONFIGS } from "@/game/config/qualityPresets";
 import { getRegionManifest } from "@/game/data/regions/manifests";
 import { VERDANT_LIGHTING_MOODS } from "@/game/environment/lightingMoods";
 import { NexusRegion } from "@/game/regions/NexusRegion";
@@ -33,15 +34,9 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
       ? VERDANT_LIGHTING_MOODS[lightingMood].fogColor
       : manifest.environment.fogColor;
 
-  const dpr: [number, number] =
-    qualityPreset === "low" ? [0.75, 1] : qualityPreset === "medium" ? [1, 1.25] : [1, 1.75];
-
-  const baseFogFar =
-    qualityPreset === "low"
-      ? manifest.environment.fogFar * 0.72
-      : qualityPreset === "medium"
-        ? manifest.environment.fogFar * 0.9
-        : manifest.environment.fogFar;
+  const presetSpec = QUALITY_PRESET_CONFIGS[qualityPreset];
+  const dpr: [number, number] = [presetSpec.dprRange[0], presetSpec.dprRange[1]];
+  const baseFogFar = manifest.environment.fogFar * presetSpec.fogDistanceScale;
 
   // Expand sky clarity during Observatory Celestial Horizon Vista so distant floating realms shine crisply
   const inObservatory = activeModal === "observatory_vista";
@@ -61,11 +56,11 @@ export function GameCanvas({ onRequestRegionChange }: GameCanvasProps) {
   return (
     <div className="fixed inset-0 h-screen w-screen overflow-hidden bg-[#060b0a]">
       <Canvas
-        shadows={qualityPreset !== "low"}
+        shadows={presetSpec.shadowsEnabled}
         dpr={dpr}
         camera={{ fov: 56, near: 0.25, far: fogFar + 65, position: [0, 5, 22] }}
         gl={{
-          antialias: qualityPreset !== "low",
+          antialias: presetSpec.antialias,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,

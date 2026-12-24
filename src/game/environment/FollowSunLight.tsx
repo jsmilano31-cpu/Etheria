@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { QUALITY_PRESET_CONFIGS } from "@/game/config/qualityPresets";
 import { playerRuntimeRef } from "@/game/runtime/runtimeRefs";
 import { useGameUIStore } from "@/stores/game-ui.store";
 
@@ -33,8 +34,9 @@ export function FollowSunLight({
   const lightRef = useRef<THREE.DirectionalLight>(null);
   const targetRef = useRef<THREE.Object3D>(null);
 
-  const castShadow = qualityPreset !== "low";
-  const mapSize = qualityPreset === "low" ? 512 : 2048;
+  const presetSpec = QUALITY_PRESET_CONFIGS[qualityPreset];
+  const castShadow = presetSpec.shadowsEnabled;
+  const mapSize = presetSpec.shadowMapSize;
 
   useEffect(() => {
     const light = lightRef.current;

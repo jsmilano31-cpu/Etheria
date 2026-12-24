@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { QUALITY_PRESET_CONFIGS } from "@/game/config/qualityPresets";
 import { isPointOnNexusPathway } from "@/game/environment/nexusPathways";
 import type { CanonicalRegionId, QualityPreset } from "@/types/game";
 
@@ -239,15 +240,8 @@ export function buildTerrainGeometry(
 } {
   const isNexus = regionId === "region.nexus";
   const size = isNexus ? 64 : 132;
-  const segments = isNexus
-    ? qualityPreset === "low"
-      ? 36
-      : 48
-    : qualityPreset === "low"
-      ? 56
-      : qualityPreset === "medium"
-        ? 72
-        : 88;
+  const presetSegments = QUALITY_PRESET_CONFIGS[qualityPreset].terrainSegments;
+  const segments = isNexus ? presetSegments.nexus : presetSegments.verdant;
 
   const indexedGeo = new THREE.PlaneGeometry(size, size, segments, segments);
   indexedGeo.rotateX(-Math.PI / 2);
