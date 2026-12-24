@@ -67,6 +67,8 @@ export interface GameUIState {
   journalSection: JournalSection;
   journalSelectedId: string | null;
   inspectOverlay: InspectOverlayPayload | null;
+  activeNpcId: string | null;
+  dialogueNonce: number;
   observatoryRealmId: ObservatoryRealmId;
   observatoryNonce: number;
   pointerLocked: boolean;
@@ -101,6 +103,7 @@ export interface GameUIState {
   setJournalSection: (section: JournalSection) => void;
   setJournalSelectedId: (id: string | null) => void;
   openInspectOverlay: (payload: InspectOverlayPayload) => void;
+  openNpcDialogue: (npcId: string) => void;
   openObservatoryVista: (realmId?: ObservatoryRealmId) => void;
   setObservatoryRealmId: (realmId: ObservatoryRealmId) => void;
   closeModal: () => void;
@@ -136,6 +139,8 @@ const initialShellFields = {
   journalSection: "atlas" as JournalSection,
   journalSelectedId: null as string | null,
   inspectOverlay: null as InspectOverlayPayload | null,
+  activeNpcId: null as string | null,
+  dialogueNonce: 0,
   observatoryRealmId: "nexus_overview" as ObservatoryRealmId,
   observatoryNonce: 0,
   pointerLocked: false,
@@ -254,12 +259,22 @@ export const useGameUIStore = create<GameUIState>((set) => ({
     set({
       activeModal: "inspect",
       inspectOverlay,
+      activeNpcId: null,
     }),
+
+  openNpcDialogue: (npcId) =>
+    set((state) => ({
+      activeModal: "npc_dialogue",
+      activeNpcId: npcId,
+      dialogueNonce: state.dialogueNonce + 1,
+      inspectOverlay: null,
+    })),
 
   openObservatoryVista: (realmId = "nexus_overview") =>
     set((state) => ({
       activeModal: "observatory_vista",
       inspectOverlay: null,
+      activeNpcId: null,
       activePrompt: null,
       observatoryRealmId: realmId,
       observatoryNonce: state.observatoryNonce + 1,
@@ -271,6 +286,7 @@ export const useGameUIStore = create<GameUIState>((set) => ({
     set({
       activeModal: "none",
       inspectOverlay: null,
+      activeNpcId: null,
     }),
 
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),

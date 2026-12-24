@@ -127,6 +127,10 @@ export const MODEL_PATHS = {
     crystalClusterA: "/assets/models/cave/crystal-cluster-a.glb",
     crystalClusterB: "/assets/models/cave/crystal-cluster-b.glb",
   },
+  npcs: {
+    nexusGuardian: "/assets/models/npcs/nexus-guardian.glb",
+    verdantWayfarer: "/assets/models/npcs/verdant-wayfarer.glb",
+  },
 } as const;
 
 export type AvatarKey = keyof typeof MODEL_PATHS.characters;

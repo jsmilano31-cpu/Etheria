@@ -31,6 +31,7 @@ export interface InteractableDefinition {
   priority?: number;
   discoveryId?: string;
   creatureId?: string;
+  npcId?: string;
   artifactId?: string;
   loreId?: string;
   clueIds?: string[];
@@ -214,7 +215,8 @@ export type ActiveModal =
   | "settings"
   | "inspect"
   | "travelers_rest"
-  | "observatory_vista";
+  | "observatory_vista"
+  | "npc_dialogue";
 
 export interface InspectOverlayPayload {
   title: string;

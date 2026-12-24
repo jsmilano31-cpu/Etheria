@@ -37,6 +37,7 @@ import {
   VERDANT_WATER_LEVEL,
 } from "@/game/environment/terrain";
 import { TerrainMesh } from "@/game/environment/TerrainMesh";
+import { NpcSystem } from "@/game/npcs/NpcSystem";
 import { useGameUIStore } from "@/stores/game-ui.store";
 import { usePlayerStore } from "@/stores/player.store";
 
@@ -1929,6 +1930,9 @@ export function VerdantHollowRegion() {
 
       {/* ======================== MVP CREATURES (INCLUDING ROAMING ROOT GUARDIAN) ======================== */}
       <CreatureSystem />
+
+      {/* ======================== FREE-ROAMING VERDANT HOLLOW WAYFARER NPC ======================== */}
+      <NpcSystem regionId="region.verdant_hollow" />
     </group>
   );
 }

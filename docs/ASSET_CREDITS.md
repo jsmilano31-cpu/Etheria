@@ -1,6 +1,6 @@
 # ETHERIA — External Asset Credits & Licensing
 
-All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (4.52 MB total across 107 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
+All external 3D assets integrated into ETHERIA have been researched, verified for visual consistency (stylized low-poly fantasy), inspected for browser performance budgets (7.16 MB total across 109 GLBs + colormaps), and confirmed to carry permissive **CC0 1.0 Universal (Public Domain)** or **Creative Commons Attribution 3.0 (CC-BY 3.0)** licenses with full attribution maintained below and in `/credits`.
 
 No Blender installation is required to build, run, or extend this project.
 
@@ -139,6 +139,14 @@ No Blender installation is required to build, run, or extend this project.
   - `crystal-cave-arch.glb` (31.5 KB)
 - **Where Used in ETHERIA:** Vaulted outer and inner crystal-studded cavern arches of **Mosslight Cave** (`VerdantHollowRegion.tsx`).
 - **Modifications:** Runtime Three.js moss-slate stone brightening and turquoise gem emissive illumination without modifying source binary geometry.
+
+### 13. Quaternius (via Poly Pizza) — Rigged Fantasy NPC Characters
+
+- **Asset Creator:** Quaternius (`quaternius.com`, hosted on Poly Pizza)
+- **Integrated Files (`public/assets/models/npcs/`):**
+  - `verdant-wayfarer.glb` (1,561.1 KB, **CC0 1.0 Universal**) — _Hooded Adventurer_, Source: https://poly.pizza/m/y9KWOVG21R — Download: https://static.poly.pizza/3186b8e9-afd5-4d48-846c-b2b530cd23e2.glb — Free-roaming woodland traveler (**Lyra, Verdant Wayfarer**) exploring Verdant Hollow with full skeletal `Idle`, `Walk`, `Wave`, and `Interact` animations.
+  - `nexus-guardian.glb` (1,138.6 KB, **CC-BY 3.0** — https://creativecommons.org/licenses/by/3.0/) — _Animated Wizard_, Source: https://poly.pizza/m/kttbFvCl2C — Download: https://static.poly.pizza/7e77cc7a-eff9-4ebd-90a6-7728c265b092.glb — Attribution: Quaternius via Poly Pizza (fulfilled in this file and on `/credits`) — Roaming sanctuary keeper (**Warden Aldric, Guardian of The Nexus**) patrolling around the World Tree dais and portals with skeletal `Idle`, `Walk`, and `Spell1` animations.
+- **Modifications:** Runtime `SkeletonUtils.clone`, `THREE.AnimationMixer` clip crossfading, flat-shaded material harmonization, and subtle lantern/rune aura accessories without modifying source binary geometry.
 
 ---
 

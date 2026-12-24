@@ -17,6 +17,7 @@ import { GlowingRuneFloor, SkyDome, SunbeamShaft } from "@/game/environment/SkyA
 import { getTerrainHeight } from "@/game/environment/terrain";
 import { TerrainMesh } from "@/game/environment/TerrainMesh";
 import { WorldTreeMonument } from "@/game/environment/WorldTreeMonument";
+import { NpcSystem } from "@/game/npcs/NpcSystem";
 import { useGameUIStore } from "@/stores/game-ui.store";
 import { usePlayerStore } from "@/stores/player.store";
 
@@ -567,6 +568,9 @@ export function NexusRegion() {
         collider={{ shape: "ball", radius: 0.34 }}
         castShadow={castShadows}
       />
+
+      {/* Roaming Sanctuary Guardian NPC */}
+      <NpcSystem regionId="region.nexus" />
     </group>
   );
 }

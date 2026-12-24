@@ -9,8 +9,10 @@ import { CREATURES, getCreatureById } from "@/game/data/creatures";
 import { getInteractablesByRegion } from "@/game/data/interactables";
 import { getLandmarksByRegion } from "@/game/data/locations";
 import { getLoreById } from "@/game/data/lore";
+import { getNpcsByRegion } from "@/game/data/npcs";
 import { getRegionManifest } from "@/game/data/regions/manifests";
 import { selectNearestInteractable } from "@/game/interactions/interactionSolver";
+import { liveNpcPositions } from "@/game/npcs/NpcSystem";
 import { playerRuntimeRef, runtimeMetricsRef } from "@/game/runtime/runtimeRefs";
 import { saveService } from "@/services/save/SaveService";
 import { useGameUIStore } from "@/stores/game-ui.store";
@@ -60,6 +62,13 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
           });
         }
         onRequestRegionChange(target.targetRegionId, true);
+        return;
+      }
+
+      // 1b. Interactive NPC Dialogue (Warden Aldric in Nexus, Lyra in Verdant Hollow)
+      if (target.type === "dialogue" && target.npcId) {
+        audioManager.playInteract();
+        ui.openNpcDialogue(target.npcId);
         return;
       }
 
@@ -696,7 +705,26 @@ export function RuntimeCoordinator({ regionId, onRequestRegionChange }: RuntimeC
           })
         : [];
 
-    const winner = selectNearestInteractable([px, py, pz], [...staticItems, ...creatureItems]);
+    const npcItems: InteractableDefinition[] = getNpcsByRegion(regionId).map((npc) => {
+      const livePos = liveNpcPositions.get(npc.id) ?? npc.homePosition;
+      return {
+        id: `interact.dialogue.${npc.id}`,
+        regionId,
+        type: "dialogue",
+        label: npc.name,
+        actionVerb: "Speak with",
+        position: livePos,
+        range: npc.interactRange,
+        priority: 4,
+        npcId: npc.id,
+        enabled: true,
+      };
+    });
+
+    const winner = selectNearestInteractable(
+      [px, py, pz],
+      [...staticItems, ...npcItems, ...creatureItems],
+    );
     ui.setActivePrompt(winner ? winner.interactable : null);
   });
 
