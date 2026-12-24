@@ -190,11 +190,14 @@ export function NpcModel({ def, aiState, showNameplate }: NpcModelProps) {
   const activeModal = useGameUIStore((state) => state.activeModal);
   const activeCinematic = useGameUIStore((state) => state.activeCinematic);
 
+  const baseCrestY = def.id === "npc.nexus.guardian" ? 2.98 : 2.65;
+  const nameplateY = def.id === "npc.nexus.guardian" ? 3.55 : 3.12;
+
   useFrame((state) => {
     if (!crestRef.current) return;
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
     crestRef.current.rotation.y = t * 1.35;
-    crestRef.current.position.y = 2.62 + Math.sin(t * 2.4) * 0.08;
+    crestRef.current.position.y = baseCrestY + Math.sin(t * 2.4) * 0.08;
   });
 
   const renderHtmlPlate = showNameplate && activeModal === "none" && activeCinematic === "none";
@@ -221,7 +224,7 @@ export function NpcModel({ def, aiState, showNameplate }: NpcModelProps) {
       </NpcErrorBoundary>
 
       {/* Subtle floating overhead diamond crest beacon visible from afar */}
-      <mesh ref={crestRef} position={[0, 2.62, 0]}>
+      <mesh ref={crestRef} position={[0, baseCrestY, 0]}>
         <octahedronGeometry args={[0.14, 0]} />
         <meshStandardMaterial
           color={def.crestGlowColor}
@@ -235,7 +238,7 @@ export function NpcModel({ def, aiState, showNameplate }: NpcModelProps) {
       {/* Diegetic proximity nameplate fading cleanly when within ~12-14m */}
       {renderHtmlPlate ? (
         <Html
-          position={[0, 3.05, 0]}
+          position={[0, nameplateY, 0]}
           center
           distanceFactor={14}
           zIndexRange={[10, 0]}
